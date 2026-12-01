@@ -105,7 +105,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .sprout .leaf{transform-origin:42px 62px}
 .aim{position:absolute;left:0;top:0;width:86px;height:30px;margin:-15px 0 0 -43px;border-radius:50%;border:3px dashed rgba(255,255,255,.95);
   background:radial-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 70%);z-index:3998;pointer-events:none;opacity:0;transition:opacity .2s}
-.aim.on{opacity:1;animation:aimp 1s ease-in-out infinite}@keyframes aimp{50%{scale:1.12}}
+.aim.on{opacity:1}.aim.off{opacity:.35}
 .ghost{position:absolute;left:0;top:0;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.5);border:3px solid #fff;
   box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:4003;pointer-events:none;animation:ghost 2.2s ease-in-out infinite}
 @keyframes ghost{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.7)}15%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}70%{opacity:1;transform:translate(var(--ex),var(--ey)) scale(1)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.7)}}
@@ -432,7 +432,9 @@ function dragWater(f,onBloom){
   const toPx=(bx,by)=>{const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect(),sc=fr.width/GW;return[fr.left-gr.left+bx*sc,fr.top-gr.top+by*sc]};
   // 水會落在壺嘴正下方的地面
   const landing=(l,t)=>{const[bx,by]=toBg(l+.86*W,t+.14*H+115);return clampSpot(bx,by)};
-  const moveAim=(l,t)=>{const[bx,by]=landing(l,t),[px,py]=toPx(bx,by);aim.style.transform=`translate(${px}px,${py}px)`};
+  // 虛線圈固定在壺嘴正下方，跟著水壺平移、不跳動；離開草地時變淡
+  const moveAim=(l,t)=>{const px=l+.86*W,py=t+.14*H+115,[bx,by]=toBg(px,py),[cx,cy]=clampSpot(bx,by);
+    aim.style.transition='none';aim.style.transform=`translate(${px}px,${py}px)`;aim.classList.toggle('off',Math.hypot(cx-bx,cy-by)>25)};
   WT={done:false};const me=WT;
   const showGhost=()=>{if(WT!==me||me.done||me.dragging)return;gardenEl.querySelectorAll('.ghost').forEach(e=>e.remove());
     const g=document.createElement('div');g.className='ghost';const[ex,ey]=toPx(GW*.42,1330);
@@ -453,7 +455,7 @@ function dragWater(f,onBloom){
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
   function pour(spot){if(me.done)return;me.done=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());$('pop').classList.remove('stay');
     if(spot){const[x,y]=freeSpot(spot[0],spot[1],f);f.x=Math.round(x);f.y=Math.round(y);save()}   // 點一下水壺：用原本幫忙挑的位置
-    const P=spotPx(f),[ax,ay]=[P.fx,P.fy];aim.style.transition='transform .4s ease,opacity .4s';aim.style.transform=`translate(${ax}px,${ay}px)`;aim.classList.add('on');
+    const P=spotPx(f),[ax,ay]=[P.fx,P.fy];aim.classList.remove('off');aim.style.transition='transform .4s ease,opacity .4s';aim.style.transform=`translate(${ax}px,${ay}px)`;aim.classList.add('on');
     can.classList.remove('live','rest','held');haptic(2);
     const TH=70*Math.PI/180,ox=.35*W,oy=.6*H,tx=.86*W-ox,ty=.14*H-oy,rx=tx*Math.cos(TH)-ty*Math.sin(TH),ry=tx*Math.sin(TH)+ty*Math.cos(TH);
     const L=P.fx-(ox+rx),T=(P.ftop-40)-(oy+ry);
