@@ -103,6 +103,9 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .sprout.drink .leaf{animation:drink .5s ease-in-out infinite}
 @keyframes drink{50%{transform:scale(1.15)}}
 .sprout .leaf{transform-origin:42px 62px}
+.aim{position:absolute;left:0;top:0;width:86px;height:30px;margin:-15px 0 0 -43px;border-radius:50%;border:3px dashed rgba(255,255,255,.95);
+  background:radial-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 70%);z-index:3998;pointer-events:none;opacity:0;transition:opacity .2s}
+.aim.on{opacity:1;animation:aimp 1s ease-in-out infinite}@keyframes aimp{50%{scale:1.12}}
 .ghost{position:absolute;left:0;top:0;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.5);border:3px solid #fff;
   box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:4003;pointer-events:none;animation:ghost 2.2s ease-in-out infinite}
 @keyframes ghost{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.7)}15%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}70%{opacity:1;transform:translate(var(--ex),var(--ey)) scale(1)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.7)}}
@@ -349,7 +352,9 @@ function fitField(){const w=gardenEl.clientWidth,h=gardenEl.clientHeight,r=GW/GH
 function addEl(x,y,h,src,cls,delay){const d=document.createElement('div');d.className='fl '+cls;
   d.style.cssText=`left:${x/GW*100}%;top:${y/GH*100}%;height:${h/GH*100}%;z-index:${Math.round(y)}`+(delay?`;--d:${delay}s`:'');
   const im=document.createElement('img');im.src=src;im.alt='';if(delay)im.style.animationDelay=delay+'s';d.appendChild(im);gfield.appendChild(d);return d}
-function drawFlower(f,grow){let[x,y,h0]=PTS[f.p];const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7);
+const scaleAt=y=>{const t=Math.max(0,Math.min(1,(y-950)/730));return Math.round(230*(0.26+0.85*Math.pow(t,1.3)))};
+const posOf=f=>f.x!=null?[f.x,f.y,scaleAt(f.y)]:PTS[f.p];
+function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7);
   const els=[],comp=f.lush?[[-.34,-.05,.6],[.36,-.03,.65],[-.6,.02,.48],[.62,.03,.5]]:[[-.34,-.05,.55],[.36,-.03,.6]];comp.forEach(([dx,dy,sz],n)=>{if(f.lush||r()<.8){const fl=r()<.5;
     const an=grow==='swell'?(n<2?'swell':'grow'):(grow?'grow':''),dl=grow==='swell'?(n<2?.1*n:.5+(n-2)*.25):(grow?.35+n*.2:0);
     els.push(addEl(x+dx*h,y+dy*h,h*sz*(0.85+r()*.25),src,(fl?'flip ':'')+an,dl))}});
@@ -378,7 +383,7 @@ function loopTree(id){if(!TA||TA.id!==id)return;
     ctx.drawImage(img,0,sy,iw,sh,(pad+dx)*k,sy*k,iw*k,sh*k)}
   requestAnimationFrame(()=>loopTree(id))}
 window.addEventListener('resize',sizeTree);
-function sparkle(f){const[x,y,h]=PTS[f.p];for(let n=0;n<10;n++){const sp=document.createElement('div');sp.className='spark';
+function sparkle(f){const[x,y,h]=posOf(f);for(let n=0;n<10;n++){const sp=document.createElement('div');sp.className='spark';
   sp.style.cssText=`left:${(x+(Math.random()-.5)*h*.8)/GW*100}%;top:${(y-h*(.3+Math.random()*.6))/GH*100}%;--dx:${(Math.random()-.5)*80}px;animation-delay:${Math.random()*.6}s`;
   gfield.appendChild(sp);setTimeout(()=>sp.remove(),2600)}}
 function pop(html,ms){const el=$('pop');el.innerHTML=html;el.style.setProperty('--t',(ms||2600)+'ms');el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
@@ -403,52 +408,64 @@ function waterCan(f,onPour){const gr=gardenEl.getBoundingClientRect(),fr=gfield.
   setTimeout(()=>can.remove(),4500)}
 const SPROUT_SVG='<svg viewBox="0 0 84 84"><circle class="ring" cx="42" cy="66" r="26" fill="none" stroke="#fff" stroke-width="4"/><ellipse cx="42" cy="70" rx="22" ry="8" fill="#8a5a3b"/><ellipse cx="42" cy="68" rx="17" ry="5" fill="#a8744f"/><g class="leaf"><path d="M42 68 C42 58 42 52 42 46" stroke="#3f8f3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M42 52 C34 42 24 44 22 48 C28 54 36 55 42 52z" fill="#5cb84a"/><path d="M42 48 C50 36 62 38 64 42 C58 50 48 51 42 48z" fill="#6fd055"/></g></svg>';
 function spotPx(f){const gr=gardenEl.getBoundingClientRect(),fr=gfield.getBoundingClientRect(),sc=fr.width/GW;
-  let[x,y,h0]=PTS[f.p];const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);
+  let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);
   return{gr,fx:fr.left-gr.left+x*sc,fy:fr.top-gr.top+y*sc,ftop:fr.top-gr.top+(y-h*.85)*sc,hs:h*sc}}
 let WT=null;   // 目前這一次澆花的狀態
-function clearWater(){if(WT){clearTimeout(WT.hintT);WT=null}gardenEl.querySelectorAll('.can,.drop,.splash,.sprout,.ghost').forEach(e=>e.remove());$('pop').classList.remove('stay')}
+function clearWater(){if(WT){clearTimeout(WT.hintT);WT=null}gardenEl.querySelectorAll('.can,.drop,.splash,.sprout,.ghost,.aim').forEach(e=>e.remove());$('pop').classList.remove('stay')}
 // 過關後：花園出現小芽 → 媽媽把水壺拖到小芽上 → 澆水 → 開花
+// 草地上可以開花的範圍（底圖座標）：中央草坪；兩側花叢那一段只開放中間
+function clampSpot(x,y){x=Math.min(Math.max(x,50),GW-50);y=Math.min(Math.max(y,965),1690);
+  if(y<1235&&(x<330||x>530)){if(y<1000)y=Math.max(y,965);else y=1240}return[x,y]}
+// 避免整叢疊在別的花上：在附近找一個比較空的位置
+function freeSpot(x,y,self){const others=GD.fl.filter(o=>o!==self).map(posOf);const ok=(a,b)=>others.every(([ox,oy,oh])=>Math.hypot(a-ox,(b-oy)*1.7)>Math.max(55,(scaleAt(b)+oh)*.32));
+  if(ok(x,y))return[x,y];for(let r=30;r<=180;r+=30)for(let k=0;k<12;k++){const[a,b]=clampSpot(x+r*Math.cos(k*Math.PI/6),y+r*.6*Math.sin(k*Math.PI/6));if(ok(a,b))return[a,b]}return[x,y]}
+// 過關後：媽媽把水壺拖到草地上任何地方 → 澆水 → 花就開在那裡
 function dragWater(f,onBloom){
-  const P=spotPx(f),W=160,H=W*276/360,gw=P.gr.width,gh=P.gr.height;
-  const sp=document.createElement('div');sp.className='sprout';sp.innerHTML=SPROUT_SVG;sp.style.left=P.fx+'px';sp.style.top=P.fy+'px';gardenEl.appendChild(sp);
+  const gr0=gardenEl.getBoundingClientRect(),W=160,H=W*276/360,gw=gr0.width,gh=gr0.height;
   const can=document.createElement('div');can.className='can';can.innerHTML=CAN_HTML;gardenEl.appendChild(can);
-  const restL=P.fx>gw*.5?16:gw-W-16,restT=Math.min(gh-H-110,P.fy+20);
+  const aim=document.createElement('div');aim.className='aim';gardenEl.appendChild(aim);
+  const restL=gw-W-14,restT=gh-H-96;
   can.style.left=restL+'px';can.style.top=restT+'px';can.style.transform='translateY(-320px)';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{can.style.opacity=1;can.style.transform='none'}));
   setTimeout(()=>{if(!can.isConnected)return;can.style.transition='none';can.classList.add('live','rest')},1050);
-  const tgt=()=>({x:P.fx,y:P.ftop+P.hs*.1});
-  const tip=(l,t)=>({x:l+.86*W,y:t+.14*H});
-  const near=(l,t)=>{const a=tip(l,t),b=tgt();return Math.hypot(a.x-b.x,a.y-b.y)<Math.max(95,P.hs*.7)};
+  const toBg=(px,py)=>{const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect(),sc=fr.width/GW;return[(px-(fr.left-gr.left))/sc,(py-(fr.top-gr.top))/sc]};
+  const toPx=(bx,by)=>{const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect(),sc=fr.width/GW;return[fr.left-gr.left+bx*sc,fr.top-gr.top+by*sc]};
+  // 水會落在壺嘴正下方的地面
+  const landing=(l,t)=>{const[bx,by]=toBg(l+.86*W,t+.14*H+115);return clampSpot(bx,by)};
+  const moveAim=(l,t)=>{const[bx,by]=landing(l,t),[px,py]=toPx(bx,by);aim.style.transform=`translate(${px}px,${py}px)`};
   WT={done:false};const me=WT;
-  // 提示：手指從水壺滑到小芽
   const showGhost=()=>{if(WT!==me||me.done||me.dragging)return;gardenEl.querySelectorAll('.ghost').forEach(e=>e.remove());
-    const g=document.createElement('div');g.className='ghost';const s0=tip(restL,restT),e0=tgt();
-    g.style.cssText=`--sx:${restL+W*.45}px;--sy:${restT+H*.5}px;--ex:${e0.x-.41*W}px;--ey:${e0.y+.36*H}px`;gardenEl.appendChild(g)};
+    const g=document.createElement('div');g.className='ghost';const[ex,ey]=toPx(GW*.42,1330);
+    g.style.cssText=`--sx:${restL+W*.45}px;--sy:${restT+H*.5}px;--ex:${ex}px;--ey:${ey-60}px`;gardenEl.appendChild(g)};
   me.hintT=setTimeout(showGhost,3500);
   let st=null;
   can.addEventListener('pointerdown',e=>{if(me.done||!can.classList.contains('live'))return;e.preventDefault();can.setPointerCapture(e.pointerId);
     me.dragging=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());
     const l=parseFloat(can.style.left),t=parseFloat(can.style.top);st={x:e.clientX,y:e.clientY,l,t,ts:Date.now(),moved:0};can.classList.remove('rest');can.classList.add('held');haptic(1)});
   can.addEventListener('pointermove',e=>{if(!st||me.done)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.moved=Math.max(st.moved,Math.hypot(dx,dy));
-    const l=Math.min(Math.max(st.l+dx,-W*.3),gw-W*.7),t=Math.min(Math.max(st.t+dy,40),gh-H*.6);can.style.left=l+'px';can.style.top=t+'px';sp.classList.toggle('near',near(l,t))});
-  const up=e=>{if(!st||me.done)return;const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450;st=null;me.dragging=false;can.classList.remove('held');
-    if(tap||near(l,t))pour();
-    else{can.style.transition='left .5s ease,top .5s ease';can.style.left=restL+'px';can.style.top=restT+'px';sp.classList.remove('near');
-      setTimeout(()=>{if(!me.done){can.style.transition='none';can.classList.add('rest')}},520);me.hintT=setTimeout(showGhost,2500)}};
+    const l=Math.min(Math.max(st.l+dx,-W*.45),gw-W*.6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
+    if(st.moved>10){moveAim(l,t);aim.classList.add('on')}});
+  const up=()=>{if(!st||me.done)return;const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
+    if(tap){pour(null);return}
+    if(moved>40){pour(landing(l,t));return}
+    can.style.transition='left .5s ease,top .5s ease';can.style.left=restL+'px';can.style.top=restT+'px';aim.classList.remove('on');
+    setTimeout(()=>{if(!me.done){can.style.transition='none';can.classList.add('rest')}},520);me.hintT=setTimeout(showGhost,2500)};
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
-  function pour(){if(me.done)return;me.done=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());$('pop').classList.remove('stay');
-    can.classList.remove('live','rest','held');sp.classList.remove('near');haptic(2);
+  function pour(spot){if(me.done)return;me.done=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());$('pop').classList.remove('stay');
+    if(spot){const[x,y]=freeSpot(spot[0],spot[1],f);f.x=Math.round(x);f.y=Math.round(y);save()}   // 點一下水壺：用原本幫忙挑的位置
+    const P=spotPx(f),[ax,ay]=[P.fx,P.fy];aim.style.transition='transform .4s ease,opacity .4s';aim.style.transform=`translate(${ax}px,${ay}px)`;aim.classList.add('on');
+    can.classList.remove('live','rest','held');haptic(2);
     const TH=70*Math.PI/180,ox=.35*W,oy=.6*H,tx=.86*W-ox,ty=.14*H-oy,rx=tx*Math.cos(TH)-ty*Math.sin(TH),ry=tx*Math.sin(TH)+ty*Math.cos(TH);
     const L=P.fx-(ox+rx),T=(P.ftop-40)-(oy+ry);
     can.style.transition='left .5s ease,top .5s ease,transform .6s ease';can.style.left=L+'px';can.style.top=T+'px';can.style.transform='rotate(70deg)';
-    setTimeout(()=>{if(!can.isConnected)return;sp.classList.add('drink');const er=can.querySelector('.tip').getBoundingClientRect(),gr=gardenEl.getBoundingClientRect(),tipX=er.left-gr.left,tipY=er.top-gr.top+6,t0=Date.now();
+    setTimeout(()=>{if(!can.isConnected)return;const er=can.querySelector('.tip').getBoundingClientRect(),gr=gardenEl.getBoundingClientRect(),tipX=er.left-gr.left,tipY=er.top-gr.top+6,t0=Date.now();
       tone([1319,1568,1760,2093],.18,.09);
       const iv=setInterval(()=>{if(!can.isConnected){clearInterval(iv);return}
-        for(let n=0;n<2;n++){const d=document.createElement('div');d.className='drop';const dx=P.fx-tipX+(Math.random()-.5)*36,dy=P.fy-tipY-14+Math.random()*10;
+        for(let n=0;n<2;n++){const d=document.createElement('div');d.className='drop';const dx=P.fx-tipX+(Math.random()-.5)*36,dy=P.fy-tipY-8+Math.random()*10;
           d.style.cssText=`left:${tipX+(Math.random()-.5)*10}px;top:${tipY}px;--fx:${dx}px;--fy:${dy}px;--ft:${.5+Math.random()*.2}s`;gardenEl.appendChild(d);setTimeout(()=>d.remove(),800)}
-        if(Math.random()<.4){const s2=document.createElement('div');s2.className='splash';s2.style.cssText=`left:${P.fx+(Math.random()-.5)*40-5}px;top:${P.fy-8+Math.random()*8}px`;gardenEl.appendChild(s2);setTimeout(()=>s2.remove(),600)}
+        if(Math.random()<.4){const s2=document.createElement('div');s2.className='splash';s2.style.cssText=`left:${P.fx+(Math.random()-.5)*44-5}px;top:${P.fy-6+Math.random()*8}px`;gardenEl.appendChild(s2);setTimeout(()=>s2.remove(),600)}
         if(Date.now()-t0>1500)clearInterval(iv)},70)},650);
-    setTimeout(()=>{sp.style.transition='opacity .4s,transform .4s';sp.style.opacity=0;sp.style.transform='scale(.6)';setTimeout(()=>sp.remove(),450);onBloom()},2250);
+    setTimeout(()=>{aim.classList.remove('on');setTimeout(()=>aim.remove(),300);onBloom()},2250);
     setTimeout(()=>{can.style.transition='transform 1s ease-in,opacity .8s ease-in .3s';can.style.transform='translateY(-300px) rotate(-10deg)';can.style.opacity=0;setTimeout(()=>can.remove(),1200)},2600)}
 }
 function showGarden(res){clearWater();
@@ -465,7 +482,7 @@ function showGarden(res){clearWater();
     dragWater(f,()=>{drawFlower(f,true);sparkle(f);tone([784,988,1319],.3,.12);setTimeout(()=>sparkle(f),600);
       if(res.tree)setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},1800);
       setTimeout(()=>$('gBtn').classList.remove('hide'),res.tree?4200:1600)})},600);
-  setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到小芽上<br>幫花澆澆水';el.classList.remove('on');el.classList.add('stay')}},2500);
+  setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
 boardEl.addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render()});
