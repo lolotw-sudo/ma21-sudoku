@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>數獨花園</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="數獨花園">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#d9f0fb">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle, unhurried, warm — a game for an 80-year-old who already loves sudoku
+   IDEA: a paper sudoku page laid on the same sunny meadow as her garden
+   PICTURE: the 9x9 board itself, edge to edge, numbers huge
+   COLOUR and TYPE: cream paper, ink black, deep blue pen, sunflower yellow selection, leaf green; Nunito numerals + Noto Sans TC
+   LAYOUT: quiet top bar, board, tool row, one row of nine tall number keys */
+:root{color-scheme:light;
+  --sky:#8fd3f4;--grass:#9be06a;--paper:#fffdf6;--cream:#f6f1e3;--ink:#1d1a16;--pen:#1f4fa3;
+  --sel:#ffd54a;--peer:#fff3c4;--same:#ffe08a;--warn:#f08a24;--leaf:#3f8f3a;--line:#cfc6b0;--box:#4a4335;
+  --fk:.64}
+:root[data-big="1"]{--fk:.76}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:hidden;
+  background:linear-gradient(#bfe6f7 0%,#e4f4e0 55%,#cfeeb3 100%);display:flex;justify-content:center;align-items:center;user-select:none;-webkit-user-select:none}
+.phone{position:relative;width:100%;max-width:428px;height:100dvh;max-height:926px;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#d9f0fb 0%,var(--cream) 22%,var(--cream) 100%);overflow:hidden;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+@media(min-width:500px){.phone{border-radius:44px;box-shadow:0 30px 80px rgba(40,70,40,.28),0 0 0 10px #22261f}}
+.top{display:flex;align-items:center;justify-content:space-between;padding:clamp(6px,1.5dvh,14px) 14px clamp(4px,1dvh,10px)}
+.icon{width:clamp(46px,6.5dvh,56px);height:clamp(46px,6.5dvh,56px);border-radius:18px;border:0;background:rgba(255,255,255,.75);display:grid;place-items:center;cursor:pointer}
+.icon svg{width:30px;height:30px}
+.icon.avatar{background:none;box-shadow:none;padding:0}.icon.avatar img{width:100%;height:100%;object-fit:contain}
+.icon:focus-visible,.key:focus-visible,.tool:focus-visible,.btn:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.hello{text-align:center;line-height:1.25}.hello b{display:block;font-size:21px;font-weight:900;color:#3b5a2a;letter-spacing:1px}.hello small{display:block;font-size:17px;font-weight:700;color:#6b6250;margin-top:2px}
+.boardwrap{flex:none;width:min(calc(100% - 12px),calc(100dvh - var(--chrome)));margin:0 auto}
+.phone{--chrome:clamp(270px,38dvh,360px)}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));background:var(--paper);border:3px solid var(--box);border-radius:10px;overflow:hidden;
+  box-shadow:0 6px 18px rgba(60,50,20,.12)}
+.cell{display:grid;place-items:center;font-family:Nunito,sans-serif;font-weight:800;font-size:calc(var(--cw,44px) * var(--fk));line-height:1;
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;position:relative;transition:background .15s}
+.cell.br{border-right:3px solid var(--box)}.cell.bb{border-bottom:3px solid var(--box)}
+.cell:nth-child(9n){border-right:0}.cell.last{border-bottom:0}
+.cell.given{color:var(--ink)}.cell.user{color:var(--pen)}
+.cell.peer{background:var(--peer)}.cell.same{background:var(--same)}.cell.sel{background:var(--sel)}
+.cell.bad{color:var(--warn)}
+.cell.blink{animation:blink .9s ease 2}
+@keyframes blink{50%{background:#ffd2a6}}
+.board.pre .cell span{opacity:0}
+.cell{-webkit-touch-callout:none}
+.cell.pressing::before{content:"";position:absolute;inset:12%;border-radius:50%;border:4px solid var(--leaf);opacity:.0;animation:press .6s linear forwards;pointer-events:none}
+@keyframes press{0%{opacity:.2;transform:scale(.3)}100%{opacity:.9;transform:scale(1.05)}}
+.cell.ok{animation:okc 1.6s ease}
+@keyframes okc{25%,60%{background:#c9f0b0;box-shadow:inset 0 0 0 4px #3f8f3a}}
+.cell.no{animation:noc 2s ease}
+@keyframes noc{20%,60%{background:#ffe3c4;box-shadow:inset 0 0 0 4px #f08a24}}
+.cell.intro span{animation:numin .5s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl,0s)}
+@keyframes numin{0%{opacity:0;transform:scale(.3) translateY(6px)}60%{opacity:1}100%{opacity:1;transform:none}}
+.cell.bump span{display:inline-block;animation:bump .35s ease}
+@keyframes bump{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cell.w1{animation:w1 .9s ease}
+@keyframes w1{0%,100%{box-shadow:none;transform:none}35%{box-shadow:inset 0 0 0 60px rgba(150,220,110,.6);transform:scale(1.08)}}
+.cell.w2{animation:w2 1.2s ease;z-index:2}
+@keyframes w2{0%,100%{box-shadow:none;transform:none}25%{box-shadow:inset 0 0 0 60px rgba(255,205,60,.75),0 0 14px rgba(255,190,40,.8);transform:scale(1.16)}55%{box-shadow:inset 0 0 0 60px rgba(255,225,120,.45);transform:scale(1.04)}}
+.cell.w2 span,.cell.w3 span{animation:numglow 1.2s ease}
+@keyframes numglow{30%{color:#b35c00;text-shadow:0 0 10px #fff,0 0 18px #ffd54a}}
+.cell.w3{animation:w3 1.6s ease;z-index:3}
+@keyframes w3{0%,100%{box-shadow:none;transform:none}15%{box-shadow:inset 0 0 0 60px hsl(var(--h) 90% 72%),0 0 18px hsl(var(--h) 90% 60%);transform:scale(1.22)}
+  40%{box-shadow:inset 0 0 0 60px hsl(calc(var(--h) + 60) 90% 80%);transform:scale(1.05)}60%{box-shadow:inset 0 0 0 60px hsl(calc(var(--h) + 120) 90% 72%),0 0 18px hsl(calc(var(--h) + 120) 90% 60%);transform:scale(1.16)}}
+.board.shake{animation:shake .5s ease}
+@keyframes shake{20%{transform:scale(1.02) rotate(-.6deg)}45%{transform:scale(1.02) rotate(.6deg)}70%{transform:scale(1.01) rotate(-.3deg)}}
+.board.gold{animation:goldb 1.4s ease}
+@keyframes goldb{30%{border-color:#f2b705;box-shadow:0 0 0 4px rgba(255,213,74,.6),0 0 30px rgba(255,190,40,.7)}}
+.petal{position:absolute;width:16px;height:12px;border-radius:60% 0 60% 0;z-index:20;pointer-events:none;animation:petal 1.8s ease-out forwards}
+@keyframes petal{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.1)}}
+.cheer{font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 0 #c06a00,0 0 3px #c06a00,0 0 14px rgba(255,170,0,.6);pointer-events:none;text-align:center;animation:cheer 1.6s ease forwards}
+@keyframes cheer{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.25)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.react{display:flex;align-items:center;gap:10px;pointer-events:none}
+.react img{height:clamp(64px,13dvh,124px);width:auto;display:block}
+.react.good{animation:rgood var(--d,1.8s) ease forwards}.react.good img{animation:hop .55s cubic-bezier(.3,1.6,.5,1) .05s 2}
+@keyframes rgood{0%{opacity:0;transform:translateY(40px) scale(.5)}15%{opacity:1;transform:translateY(-8px) scale(1.12)}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes hop{50%{transform:translateY(-14px) rotate(-6deg)}}
+.react.bad{animation:rbad var(--d,4.5s) ease forwards}.react.bad img{animation:headshake .5s ease .15s 2}
+@keyframes rbad{0%{opacity:0;transform:scale(.4)}5%{opacity:1;transform:scale(1.1)}9%{transform:none}90%{opacity:1}100%{opacity:0}}
+@keyframes headshake{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.react .cheer{animation:none;font-size:28px}
+.can{position:absolute;width:160px;z-index:4002;pointer-events:none;transform-origin:35% 60%;opacity:0;
+  transition:transform 1s cubic-bezier(.25,.9,.35,1.05),opacity .5s;filter:drop-shadow(0 6px 8px rgba(30,60,30,.25))}
+.drop{position:absolute;width:7px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:linear-gradient(#e8f8ff,#5fc4ea);z-index:4001;pointer-events:none;
+  animation:fall var(--ft,.7s) cubic-bezier(.4,0,.9,.6) forwards}
+@keyframes fall{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--fx),var(--fy))}}
+.splash{position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #8fd8f2;z-index:4001;pointer-events:none;animation:splash .5s ease-out forwards}
+@keyframes splash{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(2.4)}}
+.haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+.cell.hint::after{content:"";position:absolute;inset:3px;border-radius:8px;border:4px solid var(--leaf);animation:ring 1.2s ease infinite}
+@keyframes ring{50%{transform:scale(.86);opacity:.5}}
+.spacer{flex:1;min-height:64px;display:grid;place-items:center;padding:6px 16px}.spacer>*{grid-area:1/1}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 10px clamp(10px,2.2dvh,22px)}
+.tool{height:clamp(46px,7dvh,64px);border:0;border-radius:18px;background:#fff;box-shadow:0 2px 0 #e3dccb;display:flex;align-items:center;justify-content:center;gap:8px;
+  font:700 22px "Noto Sans TC",sans-serif;color:#4a4335;cursor:pointer}
+.tool svg{width:28px;height:28px;flex:none}
+.tool:active,.key:active{transform:translateY(2px);box-shadow:none}
+.keys{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:0 6px}
+.key{height:clamp(54px,9dvh,80px);border:0;border-radius:14px;background:#fff;box-shadow:0 3px 0 #d9d0bb;font:800 34px Nunito,sans-serif;color:var(--pen);cursor:pointer;padding:0}
+.key.done{background:#eee9dc;color:#b9b2a2;box-shadow:0 3px 0 #ddd6c6}
+.note{font-size:13px;color:#7a7160;text-align:center;padding:0 0 8px}
+/* garden */
+.garden{position:absolute;inset:0;z-index:5;display:none;overflow:hidden;background:#9be06a}
+.garden.on{display:block;animation:fadein .6s ease}
+@keyframes fadein{from{opacity:0}}
+.gfield{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+.gbg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fl{position:absolute;transform:translate(-50%,-97%)}
+.fl.flip{transform:translate(-50%,-97%) scaleX(-1)}
+.fl img{height:100%;display:block;transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 9%);mask-image:linear-gradient(to top,transparent 0,#000 9%)}
+.fl.tree img{-webkit-mask-image:none;mask-image:none}
+.fl.grow img{animation:grow 1.5s cubic-bezier(.2,1.35,.4,1) both}
+.fl.swell img{animation:swell 1.6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes swell{0%{transform:scale(.87)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+.fl.tree canvas{height:100%;width:auto;display:block;transform-origin:50% 100%}
+.fl.tree.grow canvas{animation:grow 2.6s cubic-bezier(.2,1.35,.4,1) both}
+@keyframes grow{from{transform:scale(0)}to{transform:scale(1)}}
+.spark{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff,#ffe36a 60%,transparent 70%);z-index:4000;pointer-events:none;animation:spark 1.6s ease-out forwards}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-140px) scale(1.2)}}
+.gtitle{position:absolute;top:22px;left:0;right:0;text-align:center;font-size:30px;font-weight:900;letter-spacing:2px;color:#fff;z-index:500;white-space:nowrap;pointer-events:none;text-shadow:0 2px 0 #6b5a8e,0 0 3px #6b5a8e,0 0 12px rgba(80,60,120,.45)}
+.pop{position:absolute;top:calc(110px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;font-size:32px;font-weight:900;line-height:1.3;color:#fff;
+  text-shadow:0 2px 0 #2f6b2a,0 0 3px #2f6b2a,0 0 14px rgba(30,80,30,.5);z-index:4001;pointer-events:none;opacity:0}
+.pop.on{animation:popfloat var(--t,2.6s) ease forwards}
+@keyframes popfloat{0%{opacity:0;transform:translateY(24px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1.06)}18%{transform:scale(1)}80%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-40px)}}
+.gbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:auto!important;max-width:none;height:48px!important;padding:0 28px;border-radius:24px;font-size:19px!important;font-weight:700;z-index:4001;background:rgba(255,253,246,.82)!important;color:#3f6b2f!important;box-shadow:0 2px 8px rgba(0,0,0,.15)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn{width:100%;max-width:340px;height:72px;border:0;border-radius:36px;font:700 26px "Noto Sans TC",sans-serif;cursor:pointer}
+.btn.main{background:var(--leaf);color:#fff;box-shadow:0 4px 0 #2c6a28}
+.btn.sub{background:#fff;color:#4a4335;box-shadow:0 3px 0 #ddd6c6}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));z-index:6;
+  box-shadow:0 -10px 40px rgba(0,0,0,.15);transform:translateY(110%);transition:transform .3s ease}
+.sheet.on{transform:none}
+.sheet h3{margin:0 0 14px;font-size:26px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:22px;font-weight:700;border-top:1px solid #eee6d4}
+.seg{display:flex;gap:6px}.seg{flex-wrap:wrap;justify-content:flex-end}.seg button{height:56px;min-width:64px;padding:0 10px;border:2px solid #d9d0bb;border-radius:16px;background:#fff;font:700 20px "Noto Sans TC",sans-serif;cursor:pointer}
+.seg button.on{background:var(--sel);border-color:#e0b92e}
+.toast{background:#fff;border-radius:20px;padding:12px 20px;font-size:20px;font-weight:700;color:#4a4335;box-shadow:0 4px 14px rgba(0,0,0,.1);opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;line-height:1.4;max-width:100%}
+.toast.on{opacity:1}
+.row.demo{display:none}html.demo .row.demo{display:flex}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="top">
+    <button class="icon avatar" id="gardenBtn" aria-label="我的花園"><img src="g/face/smile.webp" alt=""></button>
+    <div class="hello" id="hello"><b></b></div>
+    <button class="icon" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="#5a5240" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div style="height:clamp(4px,1dvh,10px);flex:none"></div>
+  <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="數獨盤面"></div></div>
+  <div style="height:clamp(10px,2dvh,18px);flex:none"></div>
+  <div class="keys" id="keys"></div>
+  <div class="spacer" id="spacer"><div class="toast" id="toast"></div></div>
+  <label class="haptic" id="hapL"><input type="checkbox" switch id="hapI"></label>
+  <div class="tools">
+    <button class="tool" id="eraseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a4335" stroke-width="2.2" stroke-linejoin="round"><path d="M4 15l8-8 7 7-6 6H8z"/><path d="M9 20h11"/></svg>擦掉</button>
+    <button class="tool" id="undoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a4335" stroke-width="2.2" stroke-linecap="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>復原</button>
+    <button class="tool" id="hintBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a4335" stroke-width="2.2" stroke-linecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>提示</button>
+  </div>
+
+  <div class="garden" id="garden">
+    <div class="gfield" id="gfield"><img class="gbg" src="g/bg.jpg" alt=""><div class="gtitle" id="gtitle"></div></div>
+    <div class="pop" id="pop"></div>
+    <button class="btn gbtn" id="gBtn">再玩一題</button>
+  </div>
+
+  <div class="sheet" id="sheet" role="dialog" aria-label="設定">
+    <h3>設定</h3>
+    <div class="row">怎麼稱呼<input id="nameIn" maxlength="8" style="width:170px;height:56px;border:2px solid #d9d0bb;border-radius:16px;font:700 20px 'Noto Sans TC',sans-serif;padding:0 12px;text-align:center"></div>
+    <div class="row">字的大小<div class="seg" id="sizeSeg"><button data-v="0">大</button><button data-v="1">特大</button></div></div>
+    <div class="row">震動<div class="seg" id="vibSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
+    <div class="row">聲音<div class="seg" id="soundSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
+    <div class="row">題目<div class="seg"><button id="newBtn">換一題</button></div></div>
+    <div class="row demo">示範用<div class="seg"><button id="demoWin">直接過關</button><button id="demoFill">花園剩 1 朵</button><button id="demoRec">破紀錄</button></div></div>
+    <div class="row demo">看長樹<div class="seg" id="treeSeg"><button data-t="sakura">櫻花</button><button data-t="apple">蘋果</button><button data-t="autumn">楓樹</button><button data-t="pine">雪松</button></div></div>
+    <button class="btn sub" id="closeSet" style="margin-top:14px;max-width:none">好了</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PTS=[[50, 967, 61], [187, 964, 61], [267, 968, 61], [353, 965, 61], [488, 977, 62], [560, 957, 60], [666, 977, 63], [811, 947, 60], [409, 1099, 84], [489, 1085, 82], [338, 1151, 96], [497, 1152, 97], [45, 1280, 129], [173, 1289, 132], [350, 1304, 136], [499, 1296, 134], [639, 1296, 134], [777, 1281, 130], [136, 1440, 176], [290, 1428, 173], [407, 1409, 167], [575, 1403, 165], [794, 1416, 169], [151, 1555, 213], [378, 1574, 219], [469, 1548, 211], [798, 1559, 214], [224, 1676, 254], [353, 1685, 257], [757, 1671, 252]];
+const NF=20,GW=852,GH=1846;
+const TREES={sakura:['櫻花樹',1.0],apple:['蘋果樹',.911],autumn:['楓樹',.928],pine:['雪松',.813]};
+const PRAISE=['好厲害！<br>又開了一朵花','這朵花<br>開得真漂亮','做得真好！<br>花園又熱鬧了','太棒了！<br>花兒謝謝您'];
+const KEY='mama-sudoku-v1';
+const box=i=>Math.floor(Math.floor(i/9)/3)*3+Math.floor((i%9)/3);
+const peersOf=i=>{const r=Math.floor(i/9),c=i%9,b=box(i),p=[];for(let j=0;j<81;j++)if(j!==i&&(Math.floor(j/9)===r||j%9===c||box(j)===b))p.push(j);return p};
+const PEERS=Array.from({length:81},(_,i)=>peersOf(i));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function cands(g,i){const s=new Set([1,2,3,4,5,6,7,8,9]);for(const p of PEERS[i])s.delete(g[p]);return[...s]}
+function countSol(g,limit){let n=0;const rec=()=>{let best=-1,bc=null;for(let i=0;i<81;i++)if(!g[i]){const c=cands(g,i);if(!c.length)return;if(!bc||c.length<bc.length){best=i;bc=c;if(c.length===1)break}}
+  if(best<0){n++;return}for(const v of bc){g[best]=v;rec();g[best]=0;if(n>=limit)return}};rec();return n}
+function fullGrid(){const g=Array(81).fill(0);const rec=i=>{if(i===81)return true;for(const v of shuffle(cands(g,i))){g[i]=v;if(rec(i+1))return true}g[i]=0;return false};rec(0);return g}
+function makePuzzle(target=46){const sol=fullGrid(),g=sol.slice();let givens=81;
+  for(const i of shuffle([...Array(81).keys()])){if(givens<=target)break;const v=g[i];g[i]=0;if(countSol(g.slice(),2)!==1)g[i]=v;else givens--}
+  return{puzzle:g,solution:sol}}
+
+let S=null,sel=-1,hintCell=-1,sound=true,vib=true,NAME='舅舅奶奶',GD={fl:[],tree:null,album:[]};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,GD,NAME,sound,vib,big:document.documentElement.dataset.big||'0'}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S){S=d.S;if(d.GD)GD=d.GD;if(d.NAME)NAME=d.NAME;vib=d.vib!==false;sound=d.sound!==false;document.documentElement.dataset.big=d.big||'0';return true}}catch(e){}return false}
+function tipOnce(){try{if(localStorage.getItem('mama-tip-lp'))return;localStorage.setItem('mama-tip-lp','1')}catch(e){return}setTimeout(()=>toast('小技巧：<br>長按自己填的數字，可以對答案'),2600);setTimeout(()=>$('toast').classList.remove('on'),8000)}
+function introWhenReady(){tipOnce();boardEl.classList.add('pre');const go=()=>setTimeout(intro,250);const f=document.fonts&&document.fonts.ready;
+  if(document.readyState==='complete')(f?f.then(go):go());else window.addEventListener('load',()=>(f?f.then(go):go()),{once:true});setTimeout(()=>{if(boardEl.classList.contains('pre'))intro()},2500)}
+function newGameQuiet(){const p=makePuzzle();S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render()}
+function newGame(){const p=makePuzzle();S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render();intro()}
+// 進場：數字從左上往右下，一個一個浮現
+function intro(){boardEl.classList.remove('pre');if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let last=0;cells.forEach((el,i)=>{el.classList.remove('intro');if(!val(i))return;const d=(Math.floor(i/9)+i%9)*70+Math.random()*150;last=Math.max(last,d);el.style.setProperty('--dl',d+'ms')});
+  void boardEl.offsetWidth;cells.forEach((el,i)=>{if(val(i))el.classList.add('intro')});
+  setTimeout(()=>cells.forEach(el=>el.classList.remove('intro')),last+600)}
+
+const boardEl=$('board'),keysEl=$('keys');
+boardEl.innerHTML=Array.from({length:81},(_,i)=>{const r=Math.floor(i/9),c=i%9;
+  return `<div class="cell${c===2||c===5?' br':''}${r===2||r===5?' bb':''}${r===8?' last':''}" data-i="${i}" role="gridcell"><span></span></div>`}).join('');
+keysEl.innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-n="${n}" aria-label="填 ${n}">${n}</button>`).join('');
+const cells=[...boardEl.children],keys=[...keysEl.children];
+function sizeBoard(){const w=boardEl.parentElement.clientWidth;boardEl.style.height=w+'px';boardEl.style.setProperty('--cw',(w/9)+'px')}
+sizeBoard();window.addEventListener('resize',sizeBoard);if(window.ResizeObserver)new ResizeObserver(sizeBoard).observe(boardEl.parentElement);
+const val=i=>S.puzzle[i]||S.user[i];
+
+function conflicts(){const bad=new Set();for(let i=0;i<81;i++){const v=S.user[i];if(!v)continue;for(const p of PEERS[i])if(val(p)===v){bad.add(i);if(S.user[p])bad.add(p)}}return bad}
+function render(){
+  const bad=conflicts(),sv=sel>=0?val(sel):0,peers=sel>=0?new Set(PEERS[sel]):new Set();
+  cells.forEach((el,i)=>{const v=val(i);el.firstChild.textContent=v||'';
+    el.className=el.className.replace(/ (given|user|peer|same|sel|bad|hint)\b/g,'');
+    if(S.puzzle[i])el.classList.add('given');else if(v)el.classList.add('user');
+    if(i===sel)el.classList.add('sel');else if(sv&&v===sv)el.classList.add('same');else if(peers.has(i))el.classList.add('peer');
+    if(bad.has(i)&&S.user[i])el.classList.add('bad');if(i===hintCell)el.classList.add('hint')});
+  const cnt=Array(10).fill(0);for(let i=0;i<81;i++)cnt[val(i)]++;
+  keys.forEach(k=>k.classList.toggle('done',cnt[+k.dataset.n]>=9));
+}
+let actx=null;
+function tone(freqs,dur=.18,gap=.09){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
+  freqs.forEach((f,k)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+k*gap);
+    g.gain.linearRampToValueAtTime(.12,t0+k*gap+.02);g.gain.exponentialRampToValueAtTime(.001,t0+k*gap+dur);o.connect(g).connect(actx.destination);o.start(t0+k*gap);o.stop(t0+k*gap+dur+.05)})}catch(e){}}
+function toast(t){const el=$('toast');el.innerHTML=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),/小技巧/.test(t)?5000:1800)}
+
+function unitsOf(i){const r=Math.floor(i/9),c=i%9,b=box(i);return[[...Array(9)].map((_,k)=>r*9+k),[...Array(9)].map((_,k)=>k*9+c),
+  [...Array(81).keys()].filter(j=>box(j)===b)]}
+function setVal(i,v,fromHint){
+  if(i<0||S.puzzle[i])return;const prev=S.user[i];if(prev===v)return;const bb=badCount();
+  S.user[i]=v;S.hist.push([i,prev,v]);hintCell=-1;render();
+  if(v){const clash=PEERS[i].filter(p=>val(p)===v);
+    if(clash.length){clash.forEach(p=>{cells[p].classList.remove('blink');void cells[p].offsetWidth;cells[p].classList.add('blink')});react('bad')}
+    else{const fixed=fixedCheck(bb);const el=cells[i];el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');tone([660]);
+      celebrate(i,fixed)}}
+  else fixedCheck(bb);
+  save();checkDone();
+}
+function checkDone(){for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;
+  const rec=judgeRecord();const res=addFlower(rec);save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
+// ---------- 激勵效果 ----------
+const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];   // 五聲音階，一路往上爬
+const UNAME=['橫','直','九宮格'];
+function haptic(n){if(!vib)return;try{if(navigator.vibrate){navigator.vibrate(n>=3?[40,60,40,60,90]:n===2?[35,50,35]:25);return}
+  $('hapL').click()}catch(e){}}  // iPhone 不支援 vibrate，用 iOS 開關元件的觸覺回饋代替
+const GOOD=['laugh','idea','proud'],BAD=['tired','worry','angry','think','shock'];   // 圖鑑 3,5,8 / 2,4,6,7,9
+function react(kind,t,face,ms){const sp=$('spacer');sp.querySelectorAll('.react,.cheer').forEach(e=>e.remove());$('toast').classList.remove('on');
+  const L=kind==='good'?GOOD:BAD,f=face||L[Math.floor(Math.random()*L.length)];
+  const dur=ms||(kind==='good'?1900:4500);const el=document.createElement('div');el.className='react '+kind;el.style.setProperty('--d',dur+'ms');el.innerHTML=`<img src="g/face/${f}.webp" alt="">`+(t?`<div class="cheer">${t}</div>`:'');
+  sp.appendChild(el);setTimeout(()=>el.remove(),dur+50)}
+const badCount=()=>{let n=0;for(const j of conflicts())if(S.user[j])n++;return n};
+function fixedCheck(before){if(before>0&&badCount()<before){react('good','',null,2000);return true}return false}
+function cheer(t){react('good',t)}
+function petals(list,n){const ph=$('phone').getBoundingClientRect(),cols=['#ff8fb1','#ffd54a','#a6e07a','#8fd3f4','#c9a7ff','#ffb36b'];
+  for(let k=0;k<n;k++){const c=cells[list[k%list.length]].getBoundingClientRect(),p=document.createElement('div');p.className='petal';
+    p.style.cssText=`left:${c.left-ph.left+c.width/2}px;top:${c.top-ph.top+c.height/2}px;background:${cols[k%cols.length]};--dx:${(Math.random()-.5)*160}px;--dy:${-60-Math.random()*140}px;--r:${(Math.random()-.5)*540}deg;animation-delay:${Math.random()*.25}s`;
+    $('phone').appendChild(p);setTimeout(()=>p.remove(),2200)}}
+function wave(u,from,cls,step){const fr=Math.floor(from/9),fc=from%9;
+  u.forEach(j=>{const d=Math.abs(Math.floor(j/9)-fr)+Math.abs(j%9-fc);setTimeout(()=>{const el=cells[j];el.classList.remove('w1','w2','w3');el.style.setProperty('--h',(d*38)%360);void el.offsetWidth;el.classList.add(cls)},d*step)})}
+function unitKeys(i){const r=Math.floor(i/9),c=i%9;return['r'+r,'c'+c,'b'+box(i)]}
+function celebrate(i,fixed){
+  S.cel=S.cel||[];const bad=conflicts(),us=unitsOf(i),ks=unitKeys(i),fresh=[];
+  us.forEach((u,n)=>{if(u.every(j=>val(j)&&!bad.has(j))&&!S.cel.includes(ks[n])){S.cel.push(ks[n]);fresh.push(n)}});
+  if(!fresh.length){tone(fixed?[660,880]:[660]);return}
+  const total=S.cel.length,k=fresh.length;                       // 這題已完成幾條（最多 27）、這一步同時完成幾條
+  let lv=total<=3?1:total<=10?2:3;if(k>=2)lv=Math.min(3,lv+1);
+  const cls='w'+lv,step=lv===1?55:lv===2?45:35,all=new Set();
+  fresh.forEach(n=>{wave(us[n],i,cls,step);us[n].forEach(j=>all.add(j))});
+  // 聲音：音階隨完成條數往上爬，等級越高琶音越長
+  const base=Math.min(total-1,SCALE.length-3),len=lv===1?2:lv===2?3:5;
+  tone(Array.from({length:len},(_,x)=>SCALE[Math.min(base+x,SCALE.length-1)]),lv===3?.35:.25,lv===3?.08:.1);
+  if(lv>=2)setTimeout(()=>tone([SCALE[Math.min(base+len,SCALE.length-1)]*2],.4),len*100+120);
+  haptic(lv);
+  if(lv>=2)boardEl.classList.remove('gold'),void boardEl.offsetWidth,boardEl.classList.add('gold');
+  if(lv===3){boardEl.classList.remove('shake');void boardEl.offsetWidth;boardEl.classList.add('shake');petals([...all],18)}
+  const words=k===3?'一次三條！<br>太神了！':k===2?'一次兩條！真厲害':lv===3?['太厲害了！','漂亮！','好棒好棒！'][total%3]:lv===2?['好棒！','真不錯！','繼續加油！'][total%3]:'';
+  react('good',words,k>=2||lv===3?'proud':null);
+  save();
+}
+function finale(){const order=[...Array(81).keys()];order.forEach(j=>{const d=Math.floor(j/9)+j%9;setTimeout(()=>{const el=cells[j];el.classList.remove('w1','w2','w3');el.style.setProperty('--h',(d*25)%360);void el.offsetWidth;el.classList.add('w3')},d*60)});
+  boardEl.classList.remove('gold');void boardEl.offsetWidth;boardEl.classList.add('gold');
+  setTimeout(()=>{petals(order.filter((_,x)=>x%3===0),30);boardEl.classList.remove('shake');void boardEl.offsetWidth;boardEl.classList.add('shake')},500);
+  tone([523,659,784,1047,1319,1568,2093],.45,.11);haptic(3);react('good','全部完成！','laugh')}
+let FORCE_TREE=null,FORCE_RECORD=false,lastAct=Date.now();
+// 只計算真正在玩的時間：畫面在前景、不在花園、2 分鐘內有點過東西
+document.addEventListener('pointerdown',()=>{lastAct=Date.now()},true);
+setInterval(()=>{if(!S||document.hidden||gardenEl.classList.contains('on')||Date.now()-lastAct>120000)return;
+  S.ms=(S.ms||0)+1000;if((S.ms/1000)%5===0)save()},1000);
+// 破紀錄判斷：這座花園前 5 題只記錄不比較；從第 6 題開始，比這座花園的最快紀錄還快就算破紀錄
+function judgeRecord(){const n=GD.tree?0:GD.fl.length,t=S.ms||0;let rec=false;
+  if(GD.tree)GD.best=null;   // 新的一座花園，紀錄歸零
+  if(FORCE_RECORD){rec=true;FORCE_RECORD=false}else if(n>=5&&GD.best&&t<GD.best)rec=true;
+  GD.best=GD.best?Math.min(GD.best,t):t;return rec}
+function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
+function addFlower(rec){
+  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:new Date().toISOString().slice(0,10)});GD.fl=[];GD.tree=null}
+  const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
+  const n=GD.fl.length,pref=n<10?free.filter(p=>PTS[p][1]>=1140&&PTS[p][0]>=110&&PTS[p][0]<=742):n<20?free.filter(p=>PTS[p][1]>=1050):[];
+  if(pref.length)free=pref;
+  const p=free[Math.floor(Math.random()*free.length)],last=GD.fl.length?GD.fl[GD.fl.length-1].k:-1;
+  let k;do{k=Math.floor(Math.random()*NF)}while(k===last);
+  GD.fl.push({p,k,f:Math.random()<.5?1:0,s:+(0.88+Math.random()*.24).toFixed(2),...(rec?{lush:1}:{})});
+  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();tree=GD.tree}
+  return{idx:GD.fl.length-1,tree,rec:!!rec}}
+const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
+const gfield=$('gfield'),gardenEl=$('garden');
+function fitField(){const w=gardenEl.clientWidth,h=gardenEl.clientHeight,r=GW/GH;let fw=w,fh=w/r;if(fh<h){fh=h;fw=h*r}gfield.style.width=fw+'px';gfield.style.height=fh+'px';const st=parseFloat(getComputedStyle(document.querySelector('.phone')).paddingTop)||0;$('gtitle').style.top=(fh-h+22+st)+'px'}
+function addEl(x,y,h,src,cls,delay){const d=document.createElement('div');d.className='fl '+cls;
+  d.style.cssText=`left:${x/GW*100}%;top:${y/GH*100}%;height:${h/GH*100}%;z-index:${Math.round(y)}`+(delay?`;--d:${delay}s`:'');
+  const im=document.createElement('img');im.src=src;im.alt='';if(delay)im.style.animationDelay=delay+'s';d.appendChild(im);gfield.appendChild(d);return d}
+function drawFlower(f,grow){let[x,y,h0]=PTS[f.p];const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7);
+  const els=[],comp=f.lush?[[-.34,-.05,.6],[.36,-.03,.65],[-.6,.02,.48],[.62,.03,.5]]:[[-.34,-.05,.55],[.36,-.03,.6]];comp.forEach(([dx,dy,sz],n)=>{if(f.lush||r()<.8){const fl=r()<.5;
+    const an=grow==='swell'?(n<2?'swell':'grow'):(grow?'grow':''),dl=grow==='swell'?(n<2?.1*n:.5+(n-2)*.25):(grow?.35+n*.2:0);
+    els.push(addEl(x+dx*h,y+dy*h,h*sz*(0.85+r()*.25),src,(fl?'flip ':'')+an,dl))}});
+  els.push(addEl(x,y,h,src,(f.f?'flip ':'')+(grow==='swell'?'swell':grow?'grow':''),0));return els}
+// 樹：樹根固定、主幹微動、樹梢擺動最大，另加細碎的樹葉抖動
+let TA=null;
+function drawTree(t,grow){
+  const d=document.createElement('div');d.className='fl tree'+(grow?' grow':'');
+  d.style.cssText=`left:${GW/2/GW*100}%;top:${1130/GH*100}%;height:${800/GH*100}%;z-index:1130`;
+  const cv=document.createElement('canvas');d.appendChild(cv);gfield.appendChild(d);
+  const img=new Image();img.src=`g/t_${t}.webp`;
+  img.onload=()=>{const PADR=.06,iw=img.naturalWidth,ih=img.naturalHeight,pad=Math.round(iw*PADR);
+    cv.width=iw+pad*2;cv.height=ih;const id={};TA={cv,img,pad,id,t0:performance.now()};sizeTree();loopTree(id)}}
+function sizeTree(){if(!TA)return;const hh=TA.cv.offsetHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+  const k=Math.max(.25,Math.min(1,(hh*dpr)/TA.img.naturalHeight));TA.k=k;
+  TA.cv.width=Math.round((TA.img.naturalWidth+TA.pad*2)*k);TA.cv.height=Math.round(TA.img.naturalHeight*k)}
+function loopTree(id){if(!TA||TA.id!==id)return;
+  if(!gardenEl.classList.contains('on')||!TA.cv.isConnected){TA=null;return}
+  const{cv,img,pad,k}=TA,ctx=cv.getContext('2d'),iw=img.naturalWidth,ih=img.naturalHeight,t=(performance.now()-TA.t0)/1000;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ctx.clearRect(0,0,cv.width,cv.height);const N=70,A=pad*.75;
+  for(let n=0;n<N;n++){const sy=ih*n/N,sh=ih/N+1,hf=1-(sy+sh/2)/ih;          // hf：0=樹根，1=樹梢
+    const sway=A*Math.pow(hf,2.2)*Math.sin(t*1.15+hf*.9);                    // 整棵樹的大擺動
+    const flutter=A*.18*Math.pow(hf,3)*Math.sin(t*4.3+n*.55);                // 樹葉細碎抖動
+    const dx=still?0:sway+flutter;
+    ctx.drawImage(img,0,sy,iw,sh,(pad+dx)*k,sy*k,iw*k,sh*k)}
+  requestAnimationFrame(()=>loopTree(id))}
+window.addEventListener('resize',sizeTree);
+function sparkle(f){const[x,y,h]=PTS[f.p];for(let n=0;n<10;n++){const sp=document.createElement('div');sp.className='spark';
+  sp.style.cssText=`left:${(x+(Math.random()-.5)*h*.8)/GW*100}%;top:${(y-h*(.3+Math.random()*.6))/GH*100}%;--dx:${(Math.random()-.5)*80}px;animation-delay:${Math.random()*.6}s`;
+  gfield.appendChild(sp);setTimeout(()=>sp.remove(),2600)}}
+function pop(html,ms){const el=$('pop');el.innerHTML=html;el.style.setProperty('--t',(ms||2600)+'ms');el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+const CAN_HTML='<img src="g/can.webp" alt="" style="width:100%;display:block"><i class="tip" style="position:absolute;left:86%;top:14%;width:2px;height:2px"></i>';
+function waterCan(f,onPour){const gr=gardenEl.getBoundingClientRect(),fr=gfield.getBoundingClientRect(),sc=fr.width/GW;
+  let[x,y,h0]=PTS[f.p];const h=h0*f.s*1.15;x=Math.min(Math.max(x,h*.6),GW-h*.6);
+  const fx=fr.left-gr.left+x*sc,ftop=fr.top-gr.top+(y-h*.85)*sc;
+  const can=document.createElement('div');can.className='can';can.innerHTML=CAN_HTML;gardenEl.appendChild(can);
+  const W=160,H=W*276/360,TH=70*Math.PI/180,ox=.35*W,oy=.6*H,tx=.86*W-ox,ty=.14*H-oy;
+  const rx=tx*Math.cos(TH)-ty*Math.sin(TH),ry=tx*Math.sin(TH)+ty*Math.cos(TH);          // 傾斜後壺嘴相對轉軸的位置
+  const left=fx-(ox+rx),top=(ftop-40)-(oy+ry);                                            // 讓壺嘴剛好停在花的正上方
+  can.style.left=left+'px';can.style.top=top+'px';can.style.transform='translateY(-260px) rotate(-8deg)';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{can.style.opacity=1;can.style.transform='translateY(0) rotate(0deg)'}));
+  setTimeout(()=>{can.style.transition='transform .6s ease';can.style.transform='rotate(70deg)'},1150);
+  setTimeout(()=>{const er=can.querySelector('.tip').getBoundingClientRect(),t0=Date.now(),tipX=er.left-gr.left,tipY=er.top-gr.top+6,iv=setInterval(()=>{
+      for(let n=0;n<2;n++){const d=document.createElement('div');d.className='drop';const dx=fx-tipX+(Math.random()-.5)*h*sc*.7,dy=ftop-tipY+h*sc*.35+Math.random()*20;
+        d.style.cssText=`left:${tipX+(Math.random()-.5)*10}px;top:${tipY}px;--fx:${dx}px;--fy:${dy}px;--ft:${.55+Math.random()*.25}s`;gardenEl.appendChild(d);setTimeout(()=>d.remove(),900)}
+      if(Math.random()<.35){const sp=document.createElement('div');sp.className='splash';sp.style.cssText=`left:${fx+(Math.random()-.5)*h*sc*.6}px;top:${ftop+h*sc*.45+Math.random()*16}px`;gardenEl.appendChild(sp);setTimeout(()=>sp.remove(),600)}
+      if(Date.now()-t0>1500)clearInterval(iv)},70);tone([1319,1568,1760,2093],.18,.09)},1800);
+  setTimeout(onPour,2300);
+  setTimeout(()=>{can.style.transition='transform 1s ease-in,opacity .8s ease-in .3s';can.style.transform='translateY(-280px) rotate(-10deg)';can.style.opacity=0},3300);
+  setTimeout(()=>can.remove(),4500)}
+function showGarden(res){gardenEl.querySelectorAll('.can,.drop,.splash').forEach(e=>e.remove());
+  gfield.querySelectorAll('.fl,.spark').forEach(e=>e.remove());$('pop').classList.remove('on');
+  gardenEl.classList.add('on');fitField();
+  const win=!!res,newI=win?res.idx:-1;
+  GD.fl.forEach((f,i)=>{if(i!==newI)drawFlower(f,false)});
+  if(GD.tree&&!(win&&res.tree))drawTree(GD.tree,false);
+  $('gBtn').textContent=win?'再玩一題':'回去玩';$('gBtn').dataset.win=win?'1':'';
+  if(!win)return;
+  pop(PRAISE[Math.floor(Math.random()*PRAISE.length)],2600);tone([523,659,784,1047],.4,.14);
+  const bloom=()=>{drawFlower(GD.fl[newI],true);sparkle(GD.fl[newI]);tone([784,988],.3,.12)};
+  if(res.rec){const f=GD.fl[newI];let first=[];
+    setTimeout(()=>{first=drawFlower({...f,lush:0},true);sparkle(f);tone([784,988],.3,.12)},700);          // 1. 花先長出來（一般大小）
+    setTimeout(()=>waterCan(f,()=>{first.forEach(e=>e.remove());drawFlower(f,'swell');sparkle(f);            // 2. 花灑倒水 → 3. 花長得更大朵
+      tone([659,784,988,1319],.3,.1);setTimeout(()=>sparkle(f),600)}),2100)}
+  else setTimeout(bloom,700);
+  if(res.tree)setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},res.rec?6800:3400);
+}
+window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
+boardEl.addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render()});
+// 長按自己填的數字：對答案
+let lp=null;
+function lpCancel(){if(lp){clearTimeout(lp.t);lp.el.classList.remove('pressing');lp=null}}
+boardEl.addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c)return;const i=+c.dataset.i;lpCancel();
+  if(!S.user[i]||S.puzzle[i])return;
+  c.classList.add('pressing');lp={el:c,i,x:e.clientX,y:e.clientY,t:setTimeout(()=>{const k=lp.i,el=lp.el;lpCancel();checkOne(k,el)},600)}});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boardEl.addEventListener(ev,lpCancel));
+boardEl.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12)lpCancel()});
+boardEl.addEventListener('contextmenu',e=>e.preventDefault());
+function checkOne(i,el){sel=i;render();el.classList.remove('ok','no');void el.offsetWidth;
+  if(S.user[i]===S.solution[i]){el.classList.add('ok');react('good','答對了！','laugh',2000);tone([784,1047],.3,.1);haptic(1)}
+  else{el.classList.add('no');react('bad','再想想看','think',3000);tone([440,392],.3,.14);haptic(1)}}
+keysEl.addEventListener('click',e=>{const k=e.target.closest('.key');if(!k)return;
+  if(sel<0){toast('先點一個空格喔');return}if(S.puzzle[sel]){toast('這格是題目給的');return}setVal(sel,+k.dataset.n)});
+$('eraseBtn').onclick=()=>{if(sel>=0&&S.user[sel])setVal(sel,0)};
+$('undoBtn').onclick=()=>{const h=S.hist.pop();if(!h){toast('已經回到最前面了');return}const bb=badCount();S.user[h[0]]=h[1];sel=h[0];hintCell=-1;save();render();fixedCheck(bb)};
+$('hintBtn').onclick=()=>{
+  if(hintCell>=0&&!val(hintCell)){sel=hintCell;setVal(hintCell,S.solution[hintCell],true);return}
+  let best=-1,bn=10;const g=Array.from({length:81},(_,i)=>val(i));
+  for(let i=0;i<81;i++)if(!g[i]){const n=cands(g,i).length;if(n&&n<bn){bn=n;best=i}}
+  if(best<0)return;hintCell=best;sel=best;render();toast('試試看這一格<br>再按一次「提示」就幫您填')};
+document.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
+$('gBtn').onclick=()=>{gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
+$('gardenBtn').onclick=()=>showGarden(null);
+$('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
+$('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
+$('demoRec').onclick=()=>{FORCE_RECORD=true;$('demoWin').onclick()};
+$('demoFill').onclick=()=>{if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();save();sheet.classList.remove('on');toast('再過一關，花園就開滿了')};
+const sheet=$('sheet');
+function syncSeg(){[...$('sizeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===(document.documentElement.dataset.big||'0')));
+  [...$('soundSeg').children].forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===sound));[...$('vibSeg').children].forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===vib))}
+$('setBtn').onclick=()=>{syncSeg();sheet.classList.add('on')};
+$('closeSet').onclick=()=>sheet.classList.remove('on');
+$('sizeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.documentElement.dataset.big=b.dataset.v;syncSeg();save()};
+$('vibSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;vib=b.dataset.v==='1';syncSeg();save();if(vib)haptic(2)};
+$('soundSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;sound=b.dataset.v==='1';syncSeg();save()};
+$('newBtn').onclick=()=>{sheet.classList.remove('on');newGame()};
+
+const LINES={morning:['今天也來種一朵花吧','早上的花開得最漂亮','先喝口茶，再慢慢玩'],noon:['吃飽了嗎？來玩一題','午後慢慢玩，不用急','花園在等您喔'],
+  after:['下午好，來動動腦','慢慢來，不用急','今天的花會是什麼顏色呢'],night:['晚上好，玩一題就休息喔','今天辛苦了','慢慢玩，早點休息']};
+function greet(){const h=new Date().getHours(),k=h>=5&&h<11?'morning':h<14&&h>=11?'noon':h>=14&&h<18?'after':'night';
+  const hi={morning:'早安',noon:'午安',after:'午安',night:'晚安'}[k];const L=LINES[k],day=new Date().getDate();
+  const el=$('hello');el.children[0].textContent=`${hi}，${NAME}`;$('gtitle').textContent=`${NAME}的花園`}
+$('nameIn').addEventListener('input',e=>{NAME=e.target.value.trim()||'舅舅奶奶';greet();save()});
+$('setBtn').addEventListener('click',()=>{$('nameIn').value=NAME});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)greet()});
+if(location.hash==='#demo')document.documentElement.classList.add('demo');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(load()&&!S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i])){render();introWhenReady()}else{newGameQuiet();introWhenReady()}
+greet();
+setTimeout(()=>{for(let k=0;k<NF;k++){const im=new Image();im.src=`g/f${String(k).padStart(2,'0')}.webp`}['bg.jpg','t_'+seasonTree()+'.webp'].forEach(f=>{const im=new Image();im.src='g/'+f})},300);
+}
+</script>
+</body>
+</html>
