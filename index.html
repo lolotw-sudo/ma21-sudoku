@@ -35,7 +35,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .top{display:flex;align-items:center;justify-content:space-between;padding:clamp(6px,1.5dvh,14px) 14px clamp(4px,1dvh,10px)}
 .icon{width:clamp(46px,6.5dvh,56px);height:clamp(46px,6.5dvh,56px);border-radius:18px;border:0;background:rgba(255,255,255,.75);display:grid;place-items:center;cursor:pointer}
 .icon svg{width:30px;height:30px}
-.icon.avatar{background:none;box-shadow:none;padding:0}.icon.avatar img{width:100%;height:100%;object-fit:contain}
+.icon.avatar{background:none;box-shadow:none;padding:0}#avTxt{display:none;width:100%;height:100%;border-radius:50%;background:#7cc35d;color:#fff;font:900 24px 'Noto Sans TC',sans-serif;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}.icon.avatar.letter img{display:none}.icon.avatar.letter #avTxt{display:flex}.icon.avatar img{width:100%;height:100%;object-fit:contain}
 .icon:focus-visible,.key:focus-visible,.tool:focus-visible,.btn:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
 .hello{text-align:center;line-height:1.25}.hello b{display:block;font-size:21px;font-weight:900;color:#3b5a2a;letter-spacing:1px}.hello small{display:block;font-size:17px;font-weight:700;color:#6b6250;margin-top:2px}
 .boardwrap{flex:none;width:min(calc(100% - 12px),calc(100dvh - var(--chrome)));margin:0 auto}
@@ -110,12 +110,22 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:4003;pointer-events:none;animation:ghost 2.2s ease-in-out infinite}
 @keyframes ghost{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.7)}15%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}70%{opacity:1;transform:translate(var(--ex),var(--ey)) scale(1)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.7)}}
 .pop.stay{opacity:1;animation:none;font-size:27px}
+.albBtn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:4002;height:46px;padding:0 18px;border:0;border-radius:23px;
+  background:rgba(255,253,246,.85);color:#4a4335;font:700 19px "Noto Sans TC",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;cursor:pointer}
+.albBtn.on{display:block}
+.albBar{position:absolute;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:4002;display:none;align-items:center;justify-content:space-between;gap:8px}
+.albBar.on{display:flex}.albBar button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(255,253,246,.88);font:900 34px Nunito,sans-serif;color:#4a4335;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
+.albBar button:disabled{opacity:.3}
+#albCap{flex:1;text-align:center;font-size:22px;font-weight:900;line-height:1.35;color:#fff;text-shadow:0 2px 0 #6b5a8e,0 0 3px #6b5a8e,0 0 12px rgba(80,60,120,.45)}
 .gbtn{transition:opacity .5s}.gbtn.hide{opacity:0;pointer-events:none}
 .drop{position:absolute;width:7px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:linear-gradient(#e8f8ff,#5fc4ea);z-index:4001;pointer-events:none;
   animation:fall var(--ft,.7s) cubic-bezier(.4,0,.9,.6) forwards}
 @keyframes fall{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--fx),var(--fy))}}
 .splash{position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #8fd8f2;z-index:4001;pointer-events:none;animation:splash .5s ease-out forwards}
 @keyframes splash{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(2.4)}}
+.dlg{position:absolute;inset:0;z-index:9;background:rgba(40,40,30,.35);display:none;align-items:center;justify-content:center;padding:24px}
+.dlg.on{display:flex}.dlgbox{background:#fff;border-radius:26px;padding:24px 20px;width:100%;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlgbox p{margin:0 0 18px;font-size:23px;font-weight:700;line-height:1.5}.dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dlgbtns .btn{height:60px;font-size:21px}
 .haptic{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
 .cell.hint::after{content:"";position:absolute;inset:3px;border-radius:8px;border:4px solid var(--leaf);animation:ring 1.2s ease infinite}
 @keyframes ring{50%{transform:scale(.86);opacity:.5}}
@@ -172,7 +182,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 <body>
 <div class="phone" id="phone">
   <div class="top">
-    <button class="icon avatar" id="gardenBtn" aria-label="我的花園"><img src="g/face/smile.webp" alt=""></button>
+    <button class="icon avatar" id="gardenBtn" aria-label="我的花園"><img id="avImg" src="g/face/smile.webp" alt=""><span id="avTxt"></span></button>
     <div class="hello" id="hello"><b></b></div>
     <button class="icon" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="#5a5240" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -191,12 +201,15 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   <div class="garden" id="garden">
     <div class="gfield" id="gfield"><img class="gbg" src="g/bg.jpg" alt=""><div class="gtitle" id="gtitle"></div></div>
     <div class="pop" id="pop"></div>
+    <button class="albBtn" id="albBtn">相簿</button>
+    <div class="albBar" id="albBar"><button id="albPrev" aria-label="上一座">‹</button><div id="albCap"></div><button id="albNext" aria-label="下一座">›</button></div>
     <button class="btn gbtn" id="gBtn">再玩一題</button>
   </div>
 
+  <div class="dlg" id="dlg"><div class="dlgbox"><p id="dlgTxt"></p><div class="dlgbtns"><button class="btn sub" id="dlgNo">取消</button><button class="btn main" id="dlgYes">開新花園</button></div></div></div>
   <div class="sheet" id="sheet" role="dialog" aria-label="設定">
     <h3>設定</h3>
-    <div class="row">怎麼稱呼<input id="nameIn" maxlength="8" style="width:170px;height:56px;border:2px solid #d9d0bb;border-radius:16px;font:700 20px 'Noto Sans TC',sans-serif;padding:0 12px;text-align:center"></div>
+    <div class="row">誰在玩<input id="nameIn" maxlength="8" style="width:170px;height:56px;border:2px solid #d9d0bb;border-radius:16px;font:700 20px 'Noto Sans TC',sans-serif;padding:0 12px;text-align:center"></div>
     <div class="row">字的大小<div class="seg" id="sizeSeg"><button data-v="0">大</button><button data-v="1">特大</button></div></div>
     <div class="row">震動<div class="seg" id="vibSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     <div class="row">聲音<div class="seg" id="soundSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
@@ -228,14 +241,21 @@ function makePuzzle(target=46){const sol=fullGrid(),g=sol.slice();let givens=81;
   for(const i of shuffle([...Array(81).keys()])){if(givens<=target)break;const v=g[i];g[i]=0;if(countSol(g.slice(),2)!==1)g[i]=v;else givens--}
   return{puzzle:g,solution:sol}}
 
-let S=null,sel=-1,hintCell=-1,sound=true,vib=true,NAME='舅舅奶奶',GD={fl:[],tree:null,album:[]};
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S,GD,NAME,sound,vib,big:document.documentElement.dataset.big||'0'}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S){S=d.S;if(d.GD)GD=d.GD;if(d.NAME)NAME=d.NAME;vib=d.vib!==false;sound=d.sound!==false;document.documentElement.dataset.big=d.big||'0';return true}}catch(e){}return false}
+let S=null,sel=-1,hintCell=-1,sound=true,vib=true,NAME='舅舅奶奶',GD={fl:[],tree:null,album:[]},LOG=[],DIFF=46,ADJ=0,P={};
+// Google 試算表網址（Apps Script 部署後貼在這裡；空白就只存在手機裡）
+const SYNC_URL='';
+function pack(){return{S,GD,log:LOG,diff:DIFF,adj:ADJ}}
+function unpack(p){S=p&&p.S||null;GD=p&&p.GD||{fl:[],tree:null,album:[]};LOG=p&&p.log||[];DIFF=p&&p.diff||46;ADJ=p&&p.adj||0}
+function save(){try{P[NAME]=pack();localStorage.setItem(KEY,JSON.stringify({cur:NAME,P,sound,vib,big:document.documentElement.dataset.big||'0'}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return false;
+  vib=d.vib!==false;sound=d.sound!==false;document.documentElement.dataset.big=d.big||'0';
+  if(d.P){P=d.P;NAME=d.cur||NAME}else if(d.S){NAME=d.NAME||NAME;P={[NAME]:{S:d.S,GD:d.GD,log:[],diff:46}}}   // 舊版資料搬過來
+  unpack(P[NAME]);return!!S}catch(e){}return false}
 function tipOnce(){try{if(localStorage.getItem('mama-tip-lp'))return;localStorage.setItem('mama-tip-lp','1')}catch(e){return}setTimeout(()=>toast('小技巧：<br>長按自己填的數字，可以對答案'),2600);setTimeout(()=>$('toast').classList.remove('on'),8000)}
 function introWhenReady(){tipOnce();boardEl.classList.add('pre');const go=()=>setTimeout(intro,250);const f=document.fonts&&document.fonts.ready;
   if(document.readyState==='complete')(f?f.then(go):go());else window.addEventListener('load',()=>(f?f.then(go):go()),{once:true});setTimeout(()=>{if(boardEl.classList.contains('pre'))intro()},2500)}
-function newGameQuiet(){const p=makePuzzle();S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render()}
-function newGame(){const p=makePuzzle();S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render();intro()}
+function newGameQuiet(){const p=makePuzzle(DIFF);S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render()}
+function newGame(){const p=makePuzzle(DIFF);S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render();intro()}
 // 進場：數字從左上往右下，一個一個浮現
 function intro(){boardEl.classList.remove('pre');if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   let last=0;cells.forEach((el,i)=>{el.classList.remove('intro');if(!val(i))return;const d=(Math.floor(i/9)+i%9)*70+Math.random()*150;last=Math.max(last,d);el.style.setProperty('--dl',d+'ms')});
@@ -274,14 +294,26 @@ function setVal(i,v,fromHint){
   if(i<0||S.puzzle[i])return;const prev=S.user[i];if(prev===v)return;const bb=badCount();
   S.user[i]=v;S.hist.push([i,prev,v]);hintCell=-1;render();
   if(v){const clash=PEERS[i].filter(p=>val(p)===v);
-    if(clash.length){clash.forEach(p=>{cells[p].classList.remove('blink');void cells[p].offsetWidth;cells[p].classList.add('blink')});react('bad')}
+    if(clash.length){clash.forEach(p=>{cells[p].classList.remove('blink');void cells[p].offsetWidth;cells[p].classList.add('blink')});S.e=(S.e||0)+1;react('bad')}
     else{const fixed=fixedCheck(bb);const el=cells[i];el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');tone([660]);
       celebrate(i,fixed)}}
   else fixedCheck(bb);
   save();checkDone();
 }
 function checkDone(){for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;
-  const rec=judgeRecord();const res=addFlower(rec);save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
+  const rec=judgeRecord();logPuzzle();const res=addFlower(rec);save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function logPuzzle(){LOG.push({d:today(),ms:S.ms||0,h:S.h||0,e:S.e||0,g:S.puzzle.filter(v=>v).length});if(LOG.length>400)LOG=LOG.slice(-400);adaptDiff();queueSync(NAME,today())}
+// 難度：很順要持續很久才變難（最近 10 題都順、而且分散在至少 5 天）；卡住比較快變簡單（最近 4 題有 3 題吃力）
+function adaptDiff(){const L=LOG.slice(ADJ),smooth=x=>x.h===0&&x.e<=1,hard=x=>x.h>=2||x.e>=4;
+  const last10=L.slice(-10),days=new Set(last10.map(x=>x.d)).size;
+  if(DIFF>34&&last10.length===10&&last10.every(smooth)&&days>=5){DIFF--;ADJ=LOG.length;return}
+  const last4=L.slice(-4);if(DIFF<50&&last4.length===4&&last4.filter(hard).length>=3){DIFF++;ADJ=LOG.length}}
+// 試算表同步：只送「誰、哪一天、玩了一題」，沒網路就先排隊
+function queueSync(n,d){try{const q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]');q.push({name:n,date:d});localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){}flushSync()}
+async function flushSync(){if(!SYNC_URL||!navigator.onLine)return;let q;try{q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]')}catch(e){return}
+  while(q.length){try{await fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(q[0])});q.shift();localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){return}}}
+window.addEventListener('online',flushSync);
 // ---------- 激勵效果 ----------
 const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];   // 五聲音階，一路往上爬
 const UNAME=['橫','直','九宮格'];
@@ -337,14 +369,14 @@ function judgeRecord(){const n=GD.tree?0:GD.fl.length,t=S.ms||0;let rec=false;
   GD.best=GD.best?Math.min(GD.best,t):t;return rec}
 function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
 function addFlower(rec){
-  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:new Date().toISOString().slice(0,10)});GD.fl=[];GD.tree=null}
+  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today()});GD.fl=[];GD.tree=null;GD.done=null}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
   const n=GD.fl.length,pref=n<10?free.filter(p=>PTS[p][1]>=1140&&PTS[p][0]>=110&&PTS[p][0]<=742):n<20?free.filter(p=>PTS[p][1]>=1050):[];
   if(pref.length)free=pref;
   const p=free[Math.floor(Math.random()*free.length)],last=GD.fl.length?GD.fl[GD.fl.length-1].k:-1;
   let k;do{k=Math.floor(Math.random()*NF)}while(k===last);
   GD.fl.push({p,k,f:Math.random()<.5?1:0,s:+(0.88+Math.random()*.24).toFixed(2),...(rec?{lush:1}:{})});
-  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();tree=GD.tree}
+  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();GD.done=today();tree=GD.tree}
   return{idx:GD.fl.length-1,tree,rec:!!rec}}
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const gfield=$('gfield'),gardenEl=$('garden');
@@ -470,7 +502,17 @@ function dragWater(f,onBloom){
     setTimeout(()=>{aim.classList.remove('on');setTimeout(()=>aim.remove(),300);onBloom()},2250);
     setTimeout(()=>{can.style.transition='transform 1s ease-in,opacity .8s ease-in .3s';can.style.transform='translateY(-300px) rotate(-10deg)';can.style.opacity=0;setTimeout(()=>can.remove(),1200)},2600)}
 }
-function showGarden(res){clearWater();
+const SEASON={sakura:'春天',apple:'夏天',autumn:'秋天',pine:'冬天'};
+let ALBI=-1;
+function showAlbum(i){const A=GD.album;if(!A.length)return;ALBI=Math.max(0,Math.min(A.length-1,i));const e=A[ALBI];
+  clearWater();TA=null;gfield.querySelectorAll('.fl,.spark').forEach(x=>x.remove());$('pop').classList.remove('on');
+  e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
+  $('albCap').innerHTML=`${(e.date||'').slice(0,4)}年${SEASON[e.tree]}<br>長出了一棵${TREES[e.tree][0]}`;
+  $('albPrev').disabled=ALBI===0;$('albNext').disabled=ALBI===A.length-1;
+  $('albBar').classList.add('on');$('albBtn').classList.remove('on');$('gtitle').style.visibility='hidden';
+  $('gBtn').textContent='回到花園';$('gBtn').dataset.alb='1';$('gBtn').classList.remove('hide')}
+function showGarden(res){clearWater();ALBI=-1;$('albBar').classList.remove('on');$('gtitle').style.visibility='';$('gBtn').dataset.alb='';
+  $('albBtn').classList.toggle('on',!res&&GD.album.length>0);
   gfield.querySelectorAll('.fl,.spark').forEach(e=>e.remove());$('pop').classList.remove('on');
   gardenEl.classList.add('on');fitField();
   const win=!!res,newI=win?res.idx:-1;
@@ -483,7 +525,7 @@ function showGarden(res){clearWater();
   setTimeout(()=>{if(!gardenEl.classList.contains('on'))return;
     dragWater(f,()=>{drawFlower(f,true);sparkle(f);tone([784,988,1319],.3,.12);setTimeout(()=>sparkle(f),600);
       if(res.tree)setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},1800);
-      setTimeout(()=>$('gBtn').classList.remove('hide'),res.tree?4200:1600)})},600);
+      setTimeout(()=>{$('gBtn').classList.remove('hide');$('albBtn').classList.toggle('on',GD.album.length>0)},res.tree?4200:1600)})},600);
   setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
@@ -508,9 +550,11 @@ $('hintBtn').onclick=()=>{
   if(hintCell>=0&&!val(hintCell)){sel=hintCell;setVal(hintCell,S.solution[hintCell],true);return}
   let best=-1,bn=10;const g=Array.from({length:81},(_,i)=>val(i));
   for(let i=0;i<81;i++)if(!g[i]){const n=cands(g,i).length;if(n&&n<bn){bn=n;best=i}}
-  if(best<0)return;hintCell=best;sel=best;render();toast('試試看這一格<br>再按一次「提示」就幫您填')};
+  if(best<0)return;S.h=(S.h||0)+1;hintCell=best;sel=best;render();toast('試試看這一格<br>再按一次「提示」就幫您填')};
 document.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
-$('gBtn').onclick=()=>{clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
+$('albBtn').onclick=()=>showAlbum(GD.album.length-1);
+$('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
+$('gBtn').onclick=()=>{if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
 $('gardenBtn').onclick=()=>showGarden(null);
 $('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
@@ -520,7 +564,7 @@ const sheet=$('sheet');
 function syncSeg(){[...$('sizeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===(document.documentElement.dataset.big||'0')));
   [...$('soundSeg').children].forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===sound));[...$('vibSeg').children].forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===vib))}
 $('setBtn').onclick=()=>{syncSeg();sheet.classList.add('on')};
-$('closeSet').onclick=()=>sheet.classList.remove('on');
+$('closeSet').onclick=()=>{sheet.classList.remove('on');commitName()};
 $('sizeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.documentElement.dataset.big=b.dataset.v;syncSeg();save()};
 $('vibSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;vib=b.dataset.v==='1';syncSeg();save();if(vib)haptic(2)};
 $('soundSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;sound=b.dataset.v==='1';syncSeg();save()};
@@ -530,9 +574,17 @@ const LINES={morning:['今天也來種一朵花吧','早上的花開得最漂亮
   after:['下午好，來動動腦','慢慢來，不用急','今天的花會是什麼顏色呢'],night:['晚上好，玩一題就休息喔','今天辛苦了','慢慢玩，早點休息']};
 function greet(){const h=new Date().getHours(),k=h>=5&&h<11?'morning':h<14&&h>=11?'noon':h>=14&&h<18?'after':'night';
   const hi={morning:'早安',noon:'午安',after:'午安',night:'晚安'}[k];const L=LINES[k],day=new Date().getDate();
-  const el=$('hello');el.children[0].textContent=`${hi}，${NAME}`;$('gtitle').textContent=`${NAME}的花園`}
-$('nameIn').addEventListener('input',e=>{NAME=e.target.value.trim()||'舅舅奶奶';greet();save()});
+  const el=$('hello');el.children[0].textContent=`${hi}，${NAME}`;const mom=NAME==='舅舅奶奶';$('gardenBtn').classList.toggle('letter',!mom);$('avTxt').textContent=[...NAME][0]||'';$('gtitle').textContent=`${NAME}的花園`}
+function switchTo(nm){save();NAME=nm;unpack(P[nm]);sel=-1;hintCell=-1;
+  if(!S||S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i]))newGameQuiet();else render();
+  save();greet();boardEl.classList.add('pre');setTimeout(intro,200)}
+function commitName(){const nm=$('nameIn').value.trim().slice(0,8);if(!nm||nm===NAME)return;
+  if(P[nm]){switchTo(nm);toast(`換成「${nm}」來玩`);return}
+  $('dlgTxt').innerHTML=`「${nm}」是新的名字<br>要開一座新的花園嗎？`;$('dlg').classList.add('on');
+  $('dlgYes').onclick=()=>{$('dlg').classList.remove('on');switchTo(nm);toast(`歡迎「${nm}」，花園準備好了`)};
+  $('dlgNo').onclick=()=>{$('dlg').classList.remove('on');$('nameIn').value=NAME}}
 $('setBtn').addEventListener('click',()=>{$('nameIn').value=NAME});
+flushSync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)greet()});
 if(location.hash==='#demo'||!/github\.io$/.test(location.hostname))document.documentElement.classList.add('demo');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
