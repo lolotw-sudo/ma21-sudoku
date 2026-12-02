@@ -184,12 +184,16 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .row.demo{display:none}html.demo .row.demo{display:flex}
 /* 長按提示：按住變大 → 爆開 → 顯示答案 */
 .tool{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.tool.charging{z-index:30;transform-origin:85% 90%;animation:charge 1s cubic-bezier(.5,0,.9,.6) forwards}
-@keyframes charge{0%{transform:scale(1);background:#fff}55%{transform:scale(1.35);background:#fff3c4}
-  70%{transform:scale(1.45) rotate(-3deg)}78%{transform:scale(1.5) rotate(3deg)}86%{transform:scale(1.56) rotate(-4deg)}94%{transform:scale(1.62) rotate(4deg)}100%{transform:scale(1.68);background:#ffd54a}}
-.tool.burst{z-index:30;transform-origin:85% 90%;animation:burst .3s ease-out forwards}
-@keyframes burst{from{transform:scale(1.7);opacity:1;background:#ffd54a}to{transform:scale(2.3);opacity:0;background:#ffd54a}}
-.tool.reborn{animation:reborn .5s cubic-bezier(.2,1.5,.4,1) both}
+.tool.charging,.tool.burst{z-index:30}
+.tool svg{position:relative;transform-origin:50% 55%}
+.tool.charging svg{animation:charge 1s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes charge{0%{transform:scale(1)}55%{transform:scale(1.9);filter:drop-shadow(0 0 4px #ffd54a)}
+  70%{transform:scale(2.1) rotate(-8deg)}78%{transform:scale(2.2) rotate(8deg)}86%{transform:scale(2.35) rotate(-10deg)}94%{transform:scale(2.5) rotate(10deg)}100%{transform:scale(2.6);filter:drop-shadow(0 0 10px #ffc400)}}
+.tool.charging svg path{animation:bulbfill 1s ease-in forwards}
+@keyframes bulbfill{to{fill:#ffd54a;stroke:#b07a00}}
+.tool.burst svg{animation:burst .3s ease-out forwards}
+@keyframes burst{from{transform:scale(2.6);opacity:1}to{transform:scale(3.6);opacity:0}}
+.tool.reborn svg{animation:reborn .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes reborn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
 .boomring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #ffd54a;z-index:31;pointer-events:none;animation:boomring .6s ease-out forwards}
 @keyframes boomring{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(7)}}
@@ -591,7 +595,7 @@ hintBtn.addEventListener('pointerdown',e=>{if(REVEAL)return;hlpCancel();hintSkip
   hlp={t:setTimeout(()=>{hlp=null;hintSkip=true;boom()},1000)}});
 ['pointerup','pointercancel'].forEach(ev=>hintBtn.addEventListener(ev,hlpCancel));
 hintBtn.addEventListener('contextmenu',e=>e.preventDefault());
-function boom(){const ph=$('phone').getBoundingClientRect(),b=hintBtn.getBoundingClientRect(),cx=b.left-ph.left+b.width/2,cy=b.top-ph.top+b.height/2;
+function boom(){const ph=$('phone').getBoundingClientRect(),b=hintBtn.querySelector('svg').getBoundingClientRect(),cx=b.left-ph.left+b.width/2,cy=b.top-ph.top+b.height/2;
   hintBtn.classList.remove('charging');void hintBtn.offsetWidth;hintBtn.classList.add('burst');
   const ring=document.createElement('div');ring.className='boomring';ring.style.left=cx+'px';ring.style.top=cy+'px';$('phone').appendChild(ring);setTimeout(()=>ring.remove(),700);
   const cols=['#ffd54a','#ffb36b','#ff8fb1','#a6e07a','#8fd3f4','#fff'];
