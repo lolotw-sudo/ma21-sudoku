@@ -510,7 +510,7 @@ let ALBI=-1;
 function showAlbum(i){const A=GD.album;if(!A.length)return;ALBI=Math.max(0,Math.min(A.length-1,i));const e=A[ALBI];
   clearWater();TA=null;gfield.querySelectorAll('.fl,.spark').forEach(x=>x.remove());$('pop').classList.remove('on');
   e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
-  $('albCap').textContent=`${(e.date||'').replace(/-/g,'.')} 花園長出一棵${TREES[e.tree][0]}`;
+  $('albCap').innerHTML=`${(e.date||'').replace(/-/g,'.')}<br>花園長出一棵${TREES[e.tree][0]}`;
   { const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect();$('albBar').style.top=(fr.top-gr.top+1185*fr.width/GW)+'px' }   // 樹根下方
   $('albPrev').disabled=ALBI===0;$('albNext').disabled=ALBI===A.length-1;
   $('albBar').classList.add('on');$('albBtn').classList.remove('on');$('gtitle').style.visibility='hidden';
