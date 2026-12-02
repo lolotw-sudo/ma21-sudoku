@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>數獨花園・看花園</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#9be06a;font-family:"Noto Sans TC",sans-serif;color:#2f4a22}
+.wrap{max-width:520px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#pic{width:100%;display:block;border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:#cfeeb0;min-height:300px}
+.btns{display:grid;gap:10px;margin:16px 0 6px}
+.btn{display:block;height:60px;line-height:60px;border:0;border-radius:30px;background:#3f8f3a;color:#fff;font:700 22px "Noto Sans TC",sans-serif;text-decoration:none;box-shadow:0 4px 0 #2c6a28;cursor:pointer}
+.btn.sub{background:#fff;color:#3f6b2f;box-shadow:0 3px 0 #cbd9b8}
+.msg{font-size:20px;font-weight:700;padding:40px 10px;line-height:1.6}
+.tip{font-size:15px;color:#3f5a30;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="msg" id="msg">花園準備中…</div>
+  <img id="pic" alt="" hidden>
+  <div class="btns" id="btns" hidden>
+    <button class="btn" id="shareBtn" hidden>分享／存到照片</button>
+    <a class="btn sub" id="dlBtn" download>存成圖片</a>
+  </div>
+  <div class="tip" id="tip" hidden>手機也可以長按上面的圖片 →「加入照片」</div>
+</div>
+<script>
+// 跟 index.html 用同一套位置與畫法（改了遊戲裡的花園畫法，這裡也要一起改）
+const SYNC_URL='https://script.google.com/macros/s/AKfycbzviOEJ9qi6EczdprPs3NetEgo-f6KSOFxx_aFEhBcRCxnVILFHSJqiLDABbN3lEnmbyg/exec';
+const PTS=[[50, 967, 61], [187, 964, 61], [267, 968, 61], [353, 965, 61], [488, 977, 62], [560, 957, 60], [666, 977, 63], [811, 947, 60], [409, 1099, 84], [489, 1085, 82], [338, 1151, 96], [497, 1152, 97], [45, 1280, 129], [173, 1289, 132], [350, 1304, 136], [499, 1296, 134], [639, 1296, 134], [777, 1281, 130], [136, 1440, 176], [290, 1428, 173], [407, 1409, 167], [575, 1403, 165], [794, 1416, 169], [151, 1555, 213], [378, 1574, 219], [469, 1548, 211], [798, 1559, 214], [224, 1676, 254], [353, 1685, 257], [757, 1671, 252]];
+const GW=852,GH=1846;
+const TREES={sakura:'櫻花樹',apple:'蘋果樹',autumn:'楓樹',pine:'雪松'};
+const $=id=>document.getElementById(id);
+const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
+const scaleAt=y=>{const t=Math.max(0,Math.min(1,(y-950)/730));return Math.round(230*(0.26+0.85*Math.pow(t,1.3)))};
+const posOf=f=>f.x!=null?[f.x,f.y,scaleAt(f.y)]:PTS[f.p];
+const img=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+
+// 遊戲裡每朵花 = 主花 + 旁邊 2~4 小叢（用同一個亂數種子，所以畫出來一模一樣）
+function flowerParts(f){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);
+  const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7),out=[];
+  const comp=f.lush?[[-.34,-.05,.6],[.36,-.03,.65],[-.6,.02,.48],[.62,.03,.5]]:[[-.34,-.05,.55],[.36,-.03,.6]];
+  comp.forEach(([dx,dy,sz])=>{if(f.lush||r()<.8){const fl=r()<.5;out.push({x:x+dx*h,y:y+dy*h,h:h*sz*(0.85+r()*.25),src,flip:fl,mask:true})}});
+  out.push({x,y,h,src,flip:!!f.f,mask:true});return out}
+
+// 一個元素：底部中心在 (x, y+0.03h)，花的最下面 9% 漸漸透明（跟遊戲一樣）
+function drawPart(ctx,im,p){const h=p.h,w=h*im.naturalWidth/im.naturalHeight,L=p.x-w/2,T=p.y-.97*h;
+  const W=Math.ceil(w),H=Math.ceil(h),c=document.createElement('canvas');c.width=W;c.height=H;const t=c.getContext('2d');
+  if(p.flip){t.translate(W,0);t.scale(-1,1)}t.drawImage(im,0,0,W,H);
+  if(p.mask){t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';const g=t.createLinearGradient(0,H,0,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.09,'#000');t.fillStyle=g;t.fillRect(0,0,W,H)}
+  ctx.drawImage(c,L,T,W,H)}
+
+async function render(d){
+  const g=d.g,parts=[];g.fl.forEach(f=>parts.push(...flowerParts(f)));
+  if(g.tree)parts.push({x:GW/2,y:1130,h:800,src:`g/t_${g.tree}.webp`,flip:false,mask:false});
+  parts.forEach(p=>p.z=Math.round(p.y));parts.sort((a,b)=>a.z-b.z);   // 跟遊戲一樣：越下面的越前面
+  const srcs=[...new Set(['g/bg.jpg',...parts.map(p=>p.src)])],ims={};
+  await Promise.all(srcs.map(s=>img(s).then(i=>ims[s]=i)));
+  try{await document.fonts.load('900 52px "Noto Sans TC"')}catch(e){}
+  const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d');
+  ctx.drawImage(ims['g/bg.jpg'],0,0,GW,GH);parts.forEach(p=>drawPart(ctx,ims[p.src],p));
+  // 標題：日期／名字的第幾座花園／長出一棵什麼樹
+  const tree=TREES[g.tree]||d.treeName||'';
+  const lines=[(d.date||'').replace(/-/g,'.'),`${d.name}的第 ${d.n} 座花園`,tree?`長出一棵${tree}`:''].filter(Boolean);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  lines.forEach((t,i)=>{const fs=i===0?40:56,y=110+i*76;ctx.font=`900 ${fs}px "Noto Sans TC",sans-serif`;
+    ctx.lineJoin='round';ctx.lineWidth=10;ctx.strokeStyle='rgba(60,45,100,.85)';ctx.strokeText(t,GW/2,y);ctx.fillStyle='#fff';ctx.fillText(t,GW/2,y)});
+  return cv}
+
+async function main(){
+  const q=new URLSearchParams(location.search),name=q.get('name'),n=q.get('n');
+  if(!name||!n){$('msg').textContent='網址少了名字或第幾座';return}
+  let d;try{d=await (await fetch(SYNC_URL+'?name='+encodeURIComponent(name)+'&n='+encodeURIComponent(n))).json()}catch(e){$('msg').textContent='連不上試算表，等一下再試試';return}
+  if(!d||d.error||!d.g){$('msg').textContent='找不到這座花園';return}
+  const cv=await render(d),title=`${d.name}的第${d.n}座花園`;document.title=title;
+  const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.92)),url=URL.createObjectURL(blob),file=title+'.jpg';
+  $('pic').src=url;$('pic').alt=title;$('pic').hidden=false;$('msg').hidden=true;
+  $('dlBtn').href=url;$('dlBtn').download=file;$('btns').hidden=false;$('tip').hidden=false;
+  const f=new File([blob],file,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){$('shareBtn').hidden=false;$('shareBtn').onclick=()=>navigator.share({files:[f],title}).catch(()=>{})}
+}
+main();
+</script>
+</body>
+</html>

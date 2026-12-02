@@ -336,19 +336,38 @@ function setVal(i,v,fromHint){
   save();checkDone();
 }
 function checkDone(){for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;
-  const rec=judgeRecord();logPuzzle();const res=addFlower(rec);save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
+  const rec=judgeRecord();logPuzzle();const res=addFlower(rec);queueSync({name:NAME,date:today(),garden:GD.album.length+1,tree:res.tree?TREES[res.tree][0]:''});save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function logPuzzle(){LOG.push({d:today(),ms:S.ms||0,h:S.h||0,e:S.e||0,g:S.puzzle.filter(v=>v).length});if(LOG.length>400)LOG=LOG.slice(-400);adaptDiff();queueSync(NAME,today())}
+function logPuzzle(){LOG.push({d:today(),ms:S.ms||0,h:S.h||0,e:S.e||0,g:S.puzzle.filter(v=>v).length});if(LOG.length>400)LOG=LOG.slice(-400);adaptDiff()}
 // 難度：很順要持續很久才變難（最近 10 題都順、而且分散在至少 5 天）；卡住比較快變簡單（最近 4 題有 3 題吃力）
 function adaptDiff(){const L=LOG.slice(ADJ),smooth=x=>x.h===0&&x.e<=1,hard=x=>x.h>=2||x.e>=4;
   const last10=L.slice(-10),days=new Set(last10.map(x=>x.d)).size;
   if(DIFF>34&&last10.length===10&&last10.every(smooth)&&days>=5){DIFF--;ADJ=LOG.length;return}
   const last4=L.slice(-4);if(DIFF<50&&last4.length===4&&last4.filter(hard).length>=3){DIFF++;ADJ=LOG.length}}
 // 試算表同步：只送「誰、哪一天、玩了一題」，沒網路就先排隊
-function queueSync(n,d){try{const q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]');q.push({name:n,date:d});localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){}flushSync()}
-async function flushSync(){if(!SYNC_URL||!navigator.onLine)return;let q;try{q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]')}catch(e){return}
-  while(q.length){try{await fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(q[0])});q.shift();localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){return}}}
+function queueSync(item){try{const q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]');q.push(item);localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){}flushSync()}
+// 一次只送一筆、只有一個人在送；每次都重新讀排隊清單，送完才拿掉（避免重複送或漏送）
+let flushing=false;
+const readQ=()=>{try{return JSON.parse(localStorage.getItem('mama-sync-q')||'[]')}catch(e){return[]}};
+async function flushSync(){if(flushing||!SYNC_URL||!navigator.onLine)return;flushing=true;
+  try{let q;while((q=readQ()).length){const item=q[0];
+    try{await fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(item)})}catch(e){return}
+    const now=readQ();if(now.length&&JSON.stringify(now[0])===JSON.stringify(item)){now.shift();localStorage.setItem('mama-sync-q',JSON.stringify(now))}}}
+  finally{flushing=false}}
 window.addEventListener('online',flushSync);
+// 開滿的花園整座送到試算表（含每朵花的位置），之後可在 garden.html 畫回來；舊相簿也會補送
+// 試算表那邊的 Apps Script 更新成新版（會回 garden-ok）之後才送花園，避免舊版把花園當成多玩一題
+async function gardenReady(){try{if(localStorage.getItem('mama-garden-ok'))return true}catch(e){}if(!SYNC_URL||!navigator.onLine)return false;
+  try{const t=await (await fetch(SYNC_URL+'?ping=1',{cache:'no-store'})).text();if(t.includes('garden-ok')){try{localStorage.setItem('mama-garden-ok','1')}catch(e){}return true}}catch(e){}return false}
+async function syncGardens(){if(!await gardenReady())return;save();let n=0;
+  for(const nm in P){const gd=P[nm]&&P[nm].GD;if(!gd)continue;const A=gd.album||[];
+    const list=A.map((e,i)=>[e,i+1]);if(gd.tree)list.push([gd,A.length+1]);
+    for(const[e,num]of list){if(e.sy||!e.tree||(e===GD&&WT&&!WT.done))continue;   // 還在澆水就先不送
+      
+      queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,g:{tree:e.tree,fl:e.fl}});e.sy=1;n++}}
+  if(n)save()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncGardens()});
+setTimeout(syncGardens,6000);
 // ---------- 激勵效果 ----------
 const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];   // 五聲音階，一路往上爬
 const UNAME=['橫','直','九宮格'];
@@ -404,7 +423,7 @@ function judgeRecord(){const n=GD.tree?0:GD.fl.length,t=S.ms||0;let rec=false;
   GD.best=GD.best?Math.min(GD.best,t):t;return rec}
 function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
 function addFlower(rec){
-  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today()});GD.fl=[];GD.tree=null;GD.done=null}
+  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
   const n=GD.fl.length,pref=n<10?free.filter(p=>PTS[p][1]>=1140&&PTS[p][0]>=110&&PTS[p][0]<=742):n<20?free.filter(p=>PTS[p][1]>=1050):[];
   if(pref.length)free=pref;
@@ -625,7 +644,7 @@ document.addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefau
 document.addEventListener('keydown',e=>{if(REVEAL){unreveal();return}if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
 $('albBtn').onclick=()=>showAlbum(GD.album.length-1);
 $('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
-$('gBtn').onclick=()=>{if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
+$('gBtn').onclick=()=>{syncGardens();if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
 $('gardenBtn').onclick=()=>showGarden(null);
 $('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
