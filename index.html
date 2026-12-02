@@ -153,8 +153,10 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .fl.flip{transform:translate(-50%,-97%) scaleX(-1)}
 .fl img{height:100%;display:block;transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 9%);mask-image:linear-gradient(to top,transparent 0,#000 9%)}
 .fl.tree img{-webkit-mask-image:none;mask-image:none}
-.fl.grow img{animation:grow 1.5s cubic-bezier(.2,1.35,.4,1) both}
-.fl.swell img{animation:swell 1.6s cubic-bezier(.3,1.5,.5,1) both}
+.fl img{animation:sway var(--sd,4.5s) ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:-2.2deg}50%{rotate:2.2deg}}   /* 以花莖根部為軸：根不動、越上面擺越多 */
+.fl.grow img{animation:grow 1.5s cubic-bezier(.2,1.35,.4,1) both,sway var(--sd,4.5s) ease-in-out infinite}
+.fl.swell img{animation:swell 1.6s cubic-bezier(.3,1.5,.5,1) both,sway var(--sd,4.5s) ease-in-out infinite}
 @keyframes swell{0%{transform:scale(.87)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
 .fl.tree canvas{height:100%;width:auto;display:block;transform-origin:50% 100%}
 .fl.tree.grow canvas{animation:grow 2.6s cubic-bezier(.2,1.35,.4,1) both}
@@ -387,7 +389,9 @@ const gfield=$('gfield'),gardenEl=$('garden');
 function fitField(){const w=gardenEl.clientWidth,h=gardenEl.clientHeight,r=GW/GH;let fw=w,fh=w/r;if(fh<h){fh=h;fw=h*r}gfield.style.width=fw+'px';gfield.style.height=fh+'px';const st=parseFloat(getComputedStyle(document.querySelector('.phone')).paddingTop)||0;$('gtitle').style.top=(fh-h+22+st)+'px'}
 function addEl(x,y,h,src,cls,delay){const d=document.createElement('div');d.className='fl '+cls;
   d.style.cssText=`left:${x/GW*100}%;top:${y/GH*100}%;height:${h/GH*100}%;z-index:${Math.round(y)}`+(delay?`;--d:${delay}s`:'');
-  const im=document.createElement('img');im.src=src;im.alt='';if(delay)im.style.animationDelay=delay+'s';d.appendChild(im);gfield.appendChild(d);return d}
+  const im=document.createElement('img');im.src=src;im.alt='';
+  const ph=-(Math.random()*5).toFixed(2),sd=(3.6+Math.random()*1.8).toFixed(2);im.style.setProperty('--sd',sd+'s');   // 每叢花各自的節奏
+  im.style.animationDelay=/grow|swell/.test(cls)?`${delay||0}s,${ph}s`:`${ph}s`;d.appendChild(im);gfield.appendChild(d);return d}
 const scaleAt=y=>{const t=Math.max(0,Math.min(1,(y-950)/730));return Math.round(230*(0.26+0.85*Math.pow(t,1.3)))};
 const posOf=f=>f.x!=null?[f.x,f.y,scaleAt(f.y)]:PTS[f.p];
 function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7);
