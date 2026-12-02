@@ -262,6 +262,7 @@ const NF=20,GW=852,GH=1846;
 const TREES={sakura:['櫻花樹',1.0],apple:['蘋果樹',.911],autumn:['楓樹',.928],pine:['雪松',.813]};
 const PRAISE=['好厲害！<br>又開了一朵花','這朵花<br>開得真漂亮','做得真好！<br>花園又熱鬧了','太棒了！<br>花兒謝謝您'];
 const KEY='mama-sudoku-v1';
+const FIRST_RUN=(()=>{try{return!localStorage.getItem(KEY)}catch(e){return false}})();
 const box=i=>Math.floor(Math.floor(i/9)/3)*3+Math.floor((i%9)/3);
 const peersOf=i=>{const r=Math.floor(i/9),c=i%9,b=box(i),p=[];for(let j=0;j<81;j++)if(j!==i&&(Math.floor(j/9)===r||j%9===c||box(j)===b))p.push(j);return p};
 const PEERS=Array.from({length:81},(_,i)=>peersOf(i));
@@ -662,17 +663,18 @@ if(load()&&!S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i])){render();intr
 greet();
 setTimeout(()=>{for(let k=0;k<NF;k++){const im=new Image();im.src=`g/f${String(k).padStart(2,'0')}.webp`}['bg.jpg','t_'+seasonTree()+'.webp'].forEach(f=>{const im=new Image();im.src='g/'+f})},300);
 // ---------- 更版通知 ----------
-// 每次更版：把 APP_V 和 version.json 的 v 改成同一個新字串，並在 version.json 寫上這次的新功能
-const APP_V='2026-12-02c';
+// 只要改 version.json：v 換成新字串就會跳一次視窗（title 標題、notes 每行一點、button 按鈕字，都可以自己改）
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine)return;let j;
   try{j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){return}
-  if(!j||!j.v)return;let seen=null,old=false;try{seen=localStorage.getItem('mama-seen-v');old=!!localStorage.getItem(KEY)}catch(e){}
+  if(!j||!j.v)return;let seen=null;try{seen=localStorage.getItem('mama-seen-v')}catch(e){}
+  if(seen===j.v)return;
+  try{localStorage.setItem('mama-seen-v',j.v)}catch(e){}
+  if(FIRST_RUN&&!seen)return;   // 第一次玩的人不用看
   const notes=(j.notes||[]).map(t=>`<li>${t}</li>`).join('');
-  if(j.v!==APP_V){showUpd('遊戲有新版本囉！',notes,'好，馬上更新',()=>{try{localStorage.setItem('mama-seen-v',j.v)}catch(e){}save();location.reload()})}
-  else if(seen!==APP_V){try{localStorage.setItem('mama-seen-v',APP_V)}catch(e){}if(old&&notes)showUpd('新功能',notes,'知道了',()=>$('upd').classList.remove('on'))}}
+  showUpd(j.title||'遊戲有新版本囉！',notes,j.button||'好',()=>{save();location.reload()})}
 function showUpd(t,notes,btn,fn){updShown=true;$('updT').textContent=t;$('updL').innerHTML=notes;$('updL').style.display=notes?'':'none';$('updBtn').textContent=btn;
-  $('updBtn').onclick=()=>{updShown=false;fn()};$('upd').classList.add('on')}
+  $('updBtn').onclick=()=>{updShown=false;$('upd').classList.remove('on');fn()};$('upd').classList.add('on')}
 setTimeout(checkUpdate,3500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setInterval(checkUpdate,30*60*1000);
