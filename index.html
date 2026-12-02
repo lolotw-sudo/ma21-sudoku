@@ -182,6 +182,25 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .toast{background:#fff;border-radius:20px;padding:12px 20px;font-size:20px;font-weight:700;color:#4a4335;box-shadow:0 4px 14px rgba(0,0,0,.1);opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;line-height:1.4;max-width:100%}
 .toast.on{opacity:1}
 .row.demo{display:none}html.demo .row.demo{display:flex}
+/* 長按提示：按住變大 → 爆開 → 顯示答案 */
+.tool{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.tool.charging{z-index:30;transform-origin:85% 90%;animation:charge 1s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes charge{0%{transform:scale(1);background:#fff}55%{transform:scale(1.35);background:#fff3c4}
+  70%{transform:scale(1.45) rotate(-3deg)}78%{transform:scale(1.5) rotate(3deg)}86%{transform:scale(1.56) rotate(-4deg)}94%{transform:scale(1.62) rotate(4deg)}100%{transform:scale(1.68);background:#ffd54a}}
+.tool.burst{z-index:30;transform-origin:85% 90%;animation:burst .3s ease-out forwards}
+@keyframes burst{from{transform:scale(1.7);opacity:1;background:#ffd54a}to{transform:scale(2.3);opacity:0;background:#ffd54a}}
+.tool.reborn{animation:reborn .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes reborn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.boomring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #ffd54a;z-index:31;pointer-events:none;animation:boomring .6s ease-out forwards}
+@keyframes boomring{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(7)}}
+.spark2{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;z-index:31;pointer-events:none;animation:spark2 .9s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes spark2{0%{opacity:1;transform:translate(0,0) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.cell.peek{color:var(--leaf)}
+.cell.peek span{animation:numin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl,0s)}
+.cell.wrong{background:#ffe1d6;color:#c2410c}
+.cell.wrong span{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#d9480f}
+.cell.wrong::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #e0531f;pointer-events:none;animation:numin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl,0s)}
+.cell.wrong::after{content:attr(data-a);position:absolute;right:3px;top:1px;font-size:calc(var(--cw,44px) * .36);line-height:1;color:var(--leaf);font-weight:900}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -557,11 +576,43 @@ keysEl.addEventListener('click',e=>{const k=e.target.closest('.key');if(!k)retur
 $('eraseBtn').onclick=()=>{if(sel>=0&&S.user[sel])setVal(sel,0)};
 $('undoBtn').onclick=()=>{const h=S.hist.pop();if(!h){toast('已經回到最前面了');return}const bb=badCount();S.user[h[0]]=h[1];sel=h[0];hintCell=-1;save();render();fixedCheck(bb)};
 $('hintBtn').onclick=()=>{
+  if(hintSkip){hintSkip=false;return}
   if(hintCell>=0&&!val(hintCell)){sel=hintCell;setVal(hintCell,S.solution[hintCell],true);return}
   let best=-1,bn=10;const g=Array.from({length:81},(_,i)=>val(i));
   for(let i=0;i<81;i++)if(!g[i]){const n=cands(g,i).length;if(n&&n<bn){bn=n;best=i}}
-  if(best<0)return;S.h=(S.h||0)+1;hintCell=best;sel=best;render();toast('試試看這一格<br>再按一次「提示」就幫您填')};
-document.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
+  if(best<0)return;S.h=(S.h||0)+1;hintCell=best;sel=best;render();toast('試試看這一格<br>再按一次「提示」就幫您填'+hlpTip())};
+// 長按「提示」：按鈕越來越大 → 爆開 → 整盤答案浮現，寫錯的地方圈起來；點一下畫面收起來
+let hintSkip=false,hlp=null,REVEAL=false,eatClick=false;
+function hlpTip(){try{if(localStorage.getItem('mama-tip-hlp'))return'';localStorage.setItem('mama-tip-hlp','1')}catch(e){return''}return'<br><small>（按住「提示」不放，可以看全部答案）</small>'}
+const hintBtn=$('hintBtn');
+function hlpCancel(){if(hlp){clearTimeout(hlp.t);hintBtn.classList.remove('charging');hlp=null}}
+hintBtn.addEventListener('pointerdown',e=>{if(REVEAL)return;hlpCancel();hintSkip=false;try{hintBtn.setPointerCapture(e.pointerId)}catch(_){}
+  hintBtn.classList.remove('reborn','burst');void hintBtn.offsetWidth;hintBtn.classList.add('charging');
+  hlp={t:setTimeout(()=>{hlp=null;hintSkip=true;boom()},1000)}});
+['pointerup','pointercancel'].forEach(ev=>hintBtn.addEventListener(ev,hlpCancel));
+hintBtn.addEventListener('contextmenu',e=>e.preventDefault());
+function boom(){const ph=$('phone').getBoundingClientRect(),b=hintBtn.getBoundingClientRect(),cx=b.left-ph.left+b.width/2,cy=b.top-ph.top+b.height/2;
+  hintBtn.classList.remove('charging');void hintBtn.offsetWidth;hintBtn.classList.add('burst');
+  const ring=document.createElement('div');ring.className='boomring';ring.style.left=cx+'px';ring.style.top=cy+'px';$('phone').appendChild(ring);setTimeout(()=>ring.remove(),700);
+  const cols=['#ffd54a','#ffb36b','#ff8fb1','#a6e07a','#8fd3f4','#fff'];
+  for(let k=0;k<26;k++){const a=k/26*Math.PI*2+Math.random()*.3,d=110+Math.random()*120,p=document.createElement('div');p.className='spark2';
+    p.style.cssText=`left:${cx}px;top:${cy}px;background:${cols[k%cols.length]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;$('phone').appendChild(p);setTimeout(()=>p.remove(),1000)}
+  tone([392,523,784,1047,1568],.3,.045);haptic(3);
+  setTimeout(()=>{hintBtn.classList.remove('burst');void hintBtn.offsetWidth;hintBtn.classList.add('reborn')},320);
+  setTimeout(()=>hintBtn.classList.remove('reborn'),900);
+  setTimeout(reveal,250)}
+function reveal(){if(!S)return;hintCell=-1;sel=-1;render();REVEAL=true;let wrong=0,empty=0;
+  cells.forEach((el,i)=>{if(S.puzzle[i])return;const d=(8-Math.floor(i/9))*60+(i%9)*25;el.style.setProperty('--dl',d+'ms');
+    if(!S.user[i]){el.firstChild.textContent=S.solution[i];el.classList.add('peek');empty++}
+    else if(S.user[i]!==S.solution[i]){el.dataset.a=S.solution[i];el.classList.add('wrong');wrong++}});
+  if(empty||wrong)S.h=(S.h||0)+2;save();
+  const msg=wrong?`紅圈是寫錯的地方（${wrong} 格）<br>右上角綠色小字是正確答案`:'您填的都對喔！';
+  $('spacer').querySelectorAll('.react,.cheer').forEach(e=>e.remove());
+  setTimeout(()=>{if(!REVEAL)return;const el=$('toast');el.innerHTML=msg+(empty?'<br>綠色數字是空格的答案':'')+'<br><small>點一下畫面就收起來</small>';el.classList.add('on');clearTimeout(toast.t)},600)}
+function unreveal(){REVEAL=false;cells.forEach(el=>{el.classList.remove('peek','wrong');delete el.dataset.a});$('toast').classList.remove('on');render()}
+document.addEventListener('pointerdown',e=>{if(!REVEAL)return;e.preventDefault();e.stopPropagation();eatClick=true;unreveal()},true);
+document.addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('keydown',e=>{if(REVEAL){unreveal();return}if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
 $('albBtn').onclick=()=>showAlbum(GD.album.length-1);
 $('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
 $('gBtn').onclick=()=>{if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
