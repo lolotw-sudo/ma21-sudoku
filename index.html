@@ -243,7 +243,7 @@ function makePuzzle(target=46){const sol=fullGrid(),g=sol.slice();let givens=81;
 
 let S=null,sel=-1,hintCell=-1,sound=true,vib=true,NAME='舅舅奶奶',GD={fl:[],tree:null,album:[]},LOG=[],DIFF=46,ADJ=0,P={};
 // Google 試算表網址（Apps Script 部署後貼在這裡；空白就只存在手機裡）
-const SYNC_URL='';
+const SYNC_URL='https://script.google.com/macros/s/AKfycbzviOEJ9qi6EczdprPs3NetEgo-f6KSOFxx_aFEhBcRCxnVILFHSJqiLDABbN3lEnmbyg/exec';
 function pack(){return{S,GD,log:LOG,diff:DIFF,adj:ADJ}}
 function unpack(p){S=p&&p.S||null;GD=p&&p.GD||{fl:[],tree:null,album:[]};LOG=p&&p.log||[];DIFF=p&&p.diff||46;ADJ=p&&p.adj||0}
 function save(){try{P[NAME]=pack();localStorage.setItem(KEY,JSON.stringify({cur:NAME,P,sound,vib,big:document.documentElement.dataset.big||'0'}))}catch(e){}}
