@@ -110,13 +110,15 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:4003;pointer-events:none;animation:ghost 2.2s ease-in-out infinite}
 @keyframes ghost{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.7)}15%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}70%{opacity:1;transform:translate(var(--ex),var(--ey)) scale(1)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.7)}}
 .pop.stay{opacity:1;animation:none;font-size:27px}
-.albBtn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:4002;height:46px;padding:0 18px;border:0;border-radius:23px;
-  background:rgba(255,253,246,.85);color:#4a4335;font:700 19px "Noto Sans TC",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;cursor:pointer}
+.albBtn{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:4002;height:32px;padding:0 12px;border:0;border-radius:16px;
+  background:rgba(255,253,246,.7);color:#4a4335;font:700 15px "Noto Sans TC",sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.12);display:none;cursor:pointer}
 .albBtn.on{display:block}
-.albBar{position:absolute;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:4002;display:none;align-items:center;justify-content:space-between;gap:8px}
-.albBar.on{display:flex}.albBar button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(255,253,246,.88);font:900 34px Nunito,sans-serif;color:#4a4335;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
-.albBar button:disabled{opacity:.3}
-#albCap{flex:1;text-align:center;font-size:22px;font-weight:900;line-height:1.35;color:#fff;text-shadow:0 2px 0 #6b5a8e,0 0 3px #6b5a8e,0 0 12px rgba(80,60,120,.45)}
+.albBar{position:absolute;left:8px;right:8px;z-index:4002;display:none;align-items:center;justify-content:center;gap:6px;transform:translateY(-50%)}
+.albBar.on{display:flex}
+.albBar button{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:rgba(40,70,30,.45);padding:0 0 3px;font:800 24px Nunito,sans-serif;line-height:1;color:#fff;cursor:pointer}
+.albBar button:disabled{visibility:hidden}
+#albCap{text-align:center;font-size:17px;font-weight:700;line-height:1.4;color:#fff;padding:5px 14px;border-radius:16px;background:rgba(40,70,30,.45);
+  text-shadow:0 1px 2px rgba(30,50,20,.6)}
 .gbtn{transition:opacity .5s}.gbtn.hide{opacity:0;pointer-events:none}
 .drop{position:absolute;width:7px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:linear-gradient(#e8f8ff,#5fc4ea);z-index:4001;pointer-events:none;
   animation:fall var(--ft,.7s) cubic-bezier(.4,0,.9,.6) forwards}
@@ -507,7 +509,8 @@ let ALBI=-1;
 function showAlbum(i){const A=GD.album;if(!A.length)return;ALBI=Math.max(0,Math.min(A.length-1,i));const e=A[ALBI];
   clearWater();TA=null;gfield.querySelectorAll('.fl,.spark').forEach(x=>x.remove());$('pop').classList.remove('on');
   e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
-  $('albCap').innerHTML=`${(e.date||'').slice(0,4)}年${SEASON[e.tree]}<br>長出了一棵${TREES[e.tree][0]}`;
+  $('albCap').textContent=`${(e.date||'').replace(/-/g,'.')} 花園長出一棵${TREES[e.tree][0]}`;
+  { const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect();$('albBar').style.top=(fr.top-gr.top+1185*fr.width/GW)+'px' }   // 樹根下方
   $('albPrev').disabled=ALBI===0;$('albNext').disabled=ALBI===A.length-1;
   $('albBar').classList.add('on');$('albBtn').classList.remove('on');$('gtitle').style.visibility='hidden';
   $('gBtn').textContent='回到花園';$('gBtn').dataset.alb='1';$('gBtn').classList.remove('hide')}
