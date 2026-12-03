@@ -225,6 +225,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .tmC .now{display:inline-block;font-size:14px;font-weight:700;color:#fff;background:var(--leaf);border-radius:10px;padding:1px 10px;margin-top:4px}
 .tmC.q .ph{display:grid;place-items:center;background:linear-gradient(#d7ecff,#e9f7da);font:900 64px Nunito,sans-serif;color:#9fb8c9}
 .tmX{margin:20px auto 0;max-width:260px}
+.dlgPic{display:block;width:100%;max-width:260px;aspect-ratio:852/1146;margin:12px auto;border-radius:14px;background:#cfeeb0;object-fit:cover}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -355,7 +356,7 @@ function setVal(i,v,fromHint){
   save();checkDone();
 }
 function checkDone(){for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;
-  const rec=judgeRecord();logPuzzle();const res=addFlower(rec);queueSync({name:NAME,date:today(),garden:GD.album.length+1,tree:res.tree?TREES[res.tree][0]:''});save();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
+  const rec=judgeRecord();logPuzzle();const res=addFlower(rec);queueSync({name:NAME,date:today(),garden:GD.album.length+1,tree:res.tree?TREES[res.tree][0]:''});save();queueSnap();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function logPuzzle(){LOG.push({d:today(),ms:S.ms||0,h:S.h||0,e:S.e||0,g:S.puzzle.filter(v=>v).length});if(LOG.length>400)LOG=LOG.slice(-400);adaptDiff()}
 // 難度：很順要持續很久才變難（最近 10 題都順、而且分散在至少 5 天）；卡住比較快變簡單（最近 4 題有 3 題吃力）
@@ -385,7 +386,44 @@ async function syncGardens(){if(!await gardenReady())return;save();let n=0;
       
       queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,city:cityOf(e.city).name,g:{tree:e.tree,fl:e.fl,city:e.city||'home'}});e.sy=1;n++}}
   if(n)save()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)syncGardens()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){syncGardens();queueSnap()}});
+// ---------- 雲端存檔：換手機／換瀏覽器接著玩；兩台進度不同時以種得多的為準 ----------
+const MYDEV=(()=>{try{let d=localStorage.getItem('mama-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('mama-dev',d)}return d}catch(e){return'x'}})();
+const progOf=gd=>gd?(gd.album||[]).length*30+(gd.fl||[]).length:0;
+async function snapReady(){try{if(localStorage.getItem('mama-snap-ok'))return true}catch(e){}if(!SYNC_URL||!navigator.onLine)return false;
+  try{const t=await (await fetch(SYNC_URL+'?ping=1',{cache:'no-store'})).text();if(t.includes('snap-ok')){try{localStorage.setItem('mama-snap-ok','1')}catch(e){}return true}}catch(e){}return false}
+function snapOf(nm){const p=P[nm];if(!p||!p.GD)return null;const gd={...p.GD,albumN:(p.GD.album||[]).length};delete gd.album;
+  return{kind:'snap',name:nm,dev:MYDEV,prog:progOf(p.GD),s:{gd,diff:p.diff||46,log:(p.log||[]).slice(-40)}}}
+async function queueSnap(){if(!await snapReady())return;save();const item=snapOf(NAME);if(!item)return;
+  try{const q=readQ().filter(x=>!(x.kind==='snap'&&x.name===NAME));q.push(item);localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){}flushSync()}
+async function fetchCloud(nm){if(!await snapReady())return null;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+  try{const d=await (await fetch(SYNC_URL+'?restore=1&name='+encodeURIComponent(nm),{cache:'no-store',signal:ac.signal})).json();return d&&!d.none&&d.s?d:null}catch(e){return null}finally{clearTimeout(t)}}
+function fromCloud(d){const gd=d.s.gd,n=gd.albumN||0;delete gd.albumN;
+  gd.album=(d.gardens||[]).filter(x=>x.n<=n).map(x=>({fl:x.g.fl,tree:x.g.tree,city:x.g.city||'home',date:x.date,sy:1}));
+  const log=d.s.log||[];return{GD:gd,log,diff:d.s.diff||46,adj:log.length}}
+// 花園小圖（跟 garden.html 同一套畫法），給「找到存檔」對話框用
+const ldImg=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+async function gardenThumb(g,w){const parts=[];
+  (g.fl||[]).forEach(f=>{let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);
+    const src=`g/f${String(f.k).padStart(2,'0')}.webp`,r=rng(f.p*97+f.k*13+7);
+    const comp=f.lush?[[-.34,-.05,.6],[.36,-.03,.65],[-.6,.02,.48],[.62,.03,.5]]:[[-.34,-.05,.55],[.36,-.03,.6]];
+    comp.forEach(([dx,dy,sz])=>{if(f.lush||r()<.8){const fl=r()<.5;parts.push({x:x+dx*h,y:y+dy*h,h:h*sz*(0.85+r()*.25),src,flip:fl})}});
+    parts.push({x,y,h,src,flip:!!f.f})});
+  if(g.tree)parts.push({x:GW/2,y:1130,h:800,src:`g/t_${g.tree}.webp`,flip:false});
+  parts.sort((a,b)=>a.y-b.y);const bg=cityOf(g.city).bg,ims={};
+  await Promise.all([...new Set([bg,...parts.map(q=>q.src)])].map(u=>ldImg(u).then(i=>ims[u]=i)));
+  const top=700,H=GH-top,sc=w/GW,cv=document.createElement('canvas');cv.width=w;cv.height=Math.round(H*sc);const c=cv.getContext('2d');
+  c.scale(sc,sc);c.translate(0,-top);if(ims[bg])c.drawImage(ims[bg],0,0,GW,GH);
+  parts.forEach(q=>{const im=ims[q.src];if(!im)return;const ww=q.h*im.naturalWidth/im.naturalHeight;c.save();c.translate(q.x,q.y-.97*q.h);if(q.flip)c.scale(-1,1);c.drawImage(im,-ww/2,0,ww,q.h);c.restore()});
+  return cv.toDataURL('image/jpeg',.85)}
+// 打開遊戲／切回來時：雲端比較多就接上（打開花園給她看）；這台比較多就上傳
+async function cloudCheck(){if(gardenEl.classList.contains('on'))return;const nm=NAME,d=await fetchCloud(nm);if(nm!==NAME)return;
+  const mine=progOf(GD);
+  if(d&&d.prog>mine&&!gardenEl.classList.contains('on')){save();P[nm]={...fromCloud(d),S:P[nm]&&P[nm].S||S};unpack(P[nm]);if(!S)newGameQuiet();save();greet();render();
+    sheet.classList.remove('on');showGarden(null);pop('接上了另一台種的花園<br>接著種吧',4000)}
+  else if(!d||d.prog<mine||d.dev===MYDEV)queueSnap()}
+setTimeout(cloudCheck,7000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(cloudCheck,1500)});
 setTimeout(syncGardens,6000);
 // ---------- 激勵效果 ----------
 const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];   // 五聲音階，一路往上爬
@@ -683,7 +721,7 @@ document.addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefau
 document.addEventListener('keydown',e=>{if(REVEAL){unreveal();return}if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
 $('albBtn').onclick=()=>showAlbum(GD.album.length-1);
 $('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
-$('gBtn').onclick=()=>{syncGardens();if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
+$('gBtn').onclick=()=>{syncGardens().then(queueSnap);if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
 $('gardenBtn').onclick=()=>showGarden(null);
 $('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
@@ -702,7 +740,7 @@ $('newBtn').onclick=()=>{sheet.classList.remove('on');newGame()};
 $('diffSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const harder=b.dataset.d==='-1';
   const nd=Math.max(34,Math.min(50,DIFF+(harder?-2:2)));
   if(nd===DIFF){toast(harder?'已經是最難的囉':'已經是最簡單的囉');return}
-  DIFF=nd;ADJ=LOG.length;save();toast(harder?'好，下一題開始會難一點':'好，下一題開始會簡單一點')};
+  DIFF=nd;ADJ=LOG.length;save();queueSnap();toast(harder?'好，下一題開始會難一點':'好，下一題開始會簡單一點')};
 
 const LINES={morning:['今天也來種一朵花吧','早上的花開得最漂亮','先喝口茶，再慢慢玩'],noon:['吃飽了嗎？來玩一題','午後慢慢玩，不用急','花園在等您喔'],
   after:['下午好，來動動腦','慢慢來，不用急','今天的花會是什麼顏色呢'],night:['晚上好，玩一題就休息喔','今天辛苦了','慢慢玩，早點休息']};
@@ -713,10 +751,17 @@ function switchTo(nm){save();NAME=nm;unpack(P[nm]);sel=-1;hintCell=-1;
   if(!S||S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i]))newGameQuiet();else render();
   save();greet();boardEl.classList.add('pre');setTimeout(intro,200)}
 function commitName(){const nm=$('nameIn').value.trim().slice(0,8);if(!nm||nm===NAME)return;
-  if(P[nm]){switchTo(nm);toast(`換成「${nm}」來玩`);return}
-  $('dlgTxt').innerHTML=`「${nm}」是新的名字<br>要開一座新的花園嗎？`;$('dlg').classList.add('on');
-  $('dlgYes').onclick=()=>{$('dlg').classList.remove('on');switchTo(nm);toast(`歡迎「${nm}」，花園準備好了`)};
-  $('dlgNo').onclick=()=>{$('dlg').classList.remove('on');$('nameIn').value=NAME}}
+  if(P[nm]){switchTo(nm);toast(`換成「${nm}」來玩`);setTimeout(cloudCheck,1500);return}
+  toast('找找看有沒有「'+nm+'」的花園…');
+  fetchCloud(nm).then(d=>{$('toast').classList.remove('on');
+    if(d){const c=fromCloud(d),g=c.GD;
+      $('dlgTxt').innerHTML=`找到「${nm}」的花園<br><img class="dlgPic" alt=""><br>要接著玩嗎？`;
+      gardenThumb({fl:g.fl,tree:g.tree,city:g.city},480).then(u=>{const im=$('dlgTxt').querySelector('.dlgPic');if(im)im.src=u});
+      $('dlgYes').textContent='接著玩';$('dlg').classList.add('on');
+      $('dlgYes').onclick=()=>{$('dlg').classList.remove('on');P[nm]=c;switchTo(nm);toast(`歡迎回來「${nm}」`)}}
+    else{$('dlgTxt').innerHTML=`「${nm}」是新的名字<br>要開一座新的花園嗎？`;$('dlgYes').textContent='開新花園';$('dlg').classList.add('on');
+      $('dlgYes').onclick=()=>{$('dlg').classList.remove('on');switchTo(nm);toast(`歡迎「${nm}」，花園準備好了`)}}
+    $('dlgNo').onclick=()=>{$('dlg').classList.remove('on');$('nameIn').value=NAME}})}
 $('setBtn').addEventListener('click',()=>{$('nameIn').value=NAME});
 flushSync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)greet()});
