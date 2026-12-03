@@ -1,7 +1,7 @@
 /**
  * 數獨花園：遊玩紀錄＋花園
  * 「紀錄」分頁：日期｜名字｜題數｜第幾座花園｜長出樹
- * 「花園」分頁：開滿的花園，每座一列，點「看花園」可以畫出那座花園、存成圖片
+ * 「花園」分頁：開滿的花園，每座一列（第 7 欄是城市），點「看花園」可以畫出那座花園、存成圖片
  * 更新這份程式後：部署 → 管理部署作業 → 編輯（鉛筆）→ 版本選「新版本」→ 部署（網址不變）
  */
 const VIEW_URL = 'https://lolotw-sudo.github.io/ma21-sudoku/garden.html';
@@ -24,7 +24,7 @@ function tab_(name, head) {
   return sh;
 }
 const recSheet_ = () => tab_('紀錄', ['日期', '名字', '題數', '第幾座花園', '長出樹']);
-const gardenSheet_ = () => tab_('花園', ['日期', '名字', '第幾座', '樹', '看花園', '花園資料（程式用，請勿修改）']);
+const gardenSheet_ = () => tab_('花園', ['日期', '名字', '第幾座', '樹', '看花園', '花園資料（程式用，請勿修改）', '城市']);
 const day_ = v => v instanceof Date ? Utilities.formatDate(v, 'Asia/Taipei', 'yyyy-MM-dd') : String(v);
 
 function doPost(e) {
@@ -55,9 +55,9 @@ function addPlay_(data) {
 function saveGarden_(data) {
   const sh = gardenSheet_(), rows = sh.getDataRange().getValues();
   const link = VIEW_URL + '?name=' + encodeURIComponent(data.name) + '&n=' + data.garden;
-  const row = [data.date, data.name, data.garden, data.tree, '=HYPERLINK("' + link + '","看花園")', JSON.stringify(data.g)];
+  const row = [data.date, data.name, data.garden, data.tree, '=HYPERLINK("' + link + '","看花園")', JSON.stringify(data.g), data.city || ''];
   for (let r = 1; r < rows.length; r++) {
-    if (rows[r][1] === data.name && Number(rows[r][2]) === Number(data.garden)) { sh.getRange(r + 1, 1, 1, 6).setValues([row]); return; }
+    if (rows[r][1] === data.name && Number(rows[r][2]) === Number(data.garden)) { sh.getRange(r + 1, 1, 1, 7).setValues([row]); return; }
   }
   sh.appendRow(row);
   sh.getRange(sh.getLastRow(), 1).setNumberFormat('@');

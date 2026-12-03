@@ -32,6 +32,7 @@ html,body{margin:0;background:#9be06a;font-family:"Noto Sans TC",sans-serif;colo
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzviOEJ9qi6EczdprPs3NetEgo-f6KSOFxx_aFEhBcRCxnVILFHSJqiLDABbN3lEnmbyg/exec';
 const PTS=[[50, 967, 61], [187, 964, 61], [267, 968, 61], [353, 965, 61], [488, 977, 62], [560, 957, 60], [666, 977, 63], [811, 947, 60], [409, 1099, 84], [489, 1085, 82], [338, 1151, 96], [497, 1152, 97], [45, 1280, 129], [173, 1289, 132], [350, 1304, 136], [499, 1296, 134], [639, 1296, 134], [777, 1281, 130], [136, 1440, 176], [290, 1428, 173], [407, 1409, 167], [575, 1403, 165], [794, 1416, 169], [151, 1555, 213], [378, 1574, 219], [469, 1548, 211], [798, 1559, 214], [224, 1676, 254], [353, 1685, 257], [757, 1671, 252]];
 const GW=852,GH=1846;
+const CITY={home:['家鄉','g/bg.jpg'],paris:['巴黎','g/bg_paris.jpg'],london:['倫敦','g/bg_london.jpg'],kyoto:['京都','g/bg_kyoto.jpg']};   // 跟 index.html 的 CITIES 一致
 const TREES={sakura:'櫻花樹',apple:'蘋果樹',autumn:'楓樹',pine:'雪松'};
 const $=id=>document.getElementById(id);
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -57,14 +58,15 @@ async function render(d){
   const g=d.g,parts=[];g.fl.forEach(f=>parts.push(...flowerParts(f)));
   if(g.tree)parts.push({x:GW/2,y:1130,h:800,src:`g/t_${g.tree}.webp`,flip:false,mask:false});
   parts.forEach(p=>p.z=Math.round(p.y));parts.sort((a,b)=>a.z-b.z);   // 跟遊戲一樣：越下面的越前面
-  const srcs=[...new Set(['g/bg.jpg',...parts.map(p=>p.src)])],ims={};
+  const city=CITY[g.city]||CITY.home,bg=city[1];
+  const srcs=[...new Set([bg,...parts.map(p=>p.src)])],ims={};
   await Promise.all(srcs.map(s=>img(s).then(i=>ims[s]=i)));
   try{await document.fonts.load('900 52px "Noto Sans TC"')}catch(e){}
   const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;const ctx=cv.getContext('2d');
-  ctx.drawImage(ims['g/bg.jpg'],0,0,GW,GH);parts.forEach(p=>drawPart(ctx,ims[p.src],p));
+  ctx.drawImage(ims[bg],0,0,GW,GH);parts.forEach(p=>drawPart(ctx,ims[p.src],p));
   // 標題：日期／名字的第幾座花園／長出一棵什麼樹
   const tree=TREES[g.tree]||d.treeName||'';
-  const lines=[(d.date||'').replace(/-/g,'.'),`${d.name}的第 ${d.n} 座花園`,tree?`長出一棵${tree}`:''].filter(Boolean);
+  const lines=[(d.date||'').replace(/-/g,'.'),`${d.name}的第 ${d.n} 座花園`,tree?`在${city[0]}長出一棵${tree}`:`在${city[0]}`].filter(Boolean);
   ctx.textAlign='center';ctx.textBaseline='middle';
   lines.forEach((t,i)=>{const fs=i===0?40:56,y=110+i*76;ctx.font=`900 ${fs}px "Noto Sans TC",sans-serif`;
     ctx.lineJoin='round';ctx.lineWidth=10;ctx.strokeStyle='rgba(60,45,100,.85)';ctx.strokeText(t,GW/2,y);ctx.fillStyle='#fff';ctx.fillText(t,GW/2,y)});

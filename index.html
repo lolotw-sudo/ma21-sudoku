@@ -209,6 +209,21 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .updL{margin:0 0 20px;padding:0;list-style:none;text-align:left;font-size:22px;font-weight:700;line-height:1.5;color:#4a4335}
 .updL li{padding:8px 0 8px 30px;position:relative;border-top:1px solid #eee6d4}.updL li::before{content:"🌱";position:absolute;left:0;top:8px}
 #upd{z-index:9999}
+.mapBtn{right:auto;left:6px}
+.tmap{position:absolute;inset:0;z-index:4005;background:rgba(255,251,240,.97);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tmap.on{display:block;animation:numin .35s ease both}
+.tmIn{padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;text-align:center}
+.tmT{font-size:30px;font-weight:900;color:var(--leaf)}
+.tmS{font-size:18px;font-weight:700;color:#6b5e45;margin:4px 0 16px}
+.tmG{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tmC{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 3px 10px rgba(60,50,20,.12);text-align:center;padding-bottom:10px}
+.tmC .ph{height:118px;background-size:cover;background-position:center 42%}
+.tmC .nm{font-size:22px;font-weight:900;color:#3f3a2c;margin:8px 0 2px}
+.tmC .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:40px;padding:0 6px}
+.tmC .tr img{width:38px;height:38px;object-fit:contain}
+.tmC .now{display:inline-block;font-size:14px;font-weight:700;color:#fff;background:var(--leaf);border-radius:10px;padding:1px 10px;margin-top:4px}
+.tmC.q .ph{display:grid;place-items:center;background:linear-gradient(#d7ecff,#e9f7da);font:900 64px Nunito,sans-serif;color:#9fb8c9}
+.tmX{margin:20px auto 0;max-width:260px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -236,6 +251,8 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
     <div class="pop" id="pop"></div>
     <button class="albBtn" id="albBtn" aria-label="相簿"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 7.5l11.5-2.6a2.5 2.5 0 0 1 3 1.9l2.6 11.6a2.5 2.5 0 0 1-1.9 3l-1.7.4"/><rect x="4" y="10" width="18" height="18" rx="2.8"/><circle cx="9.5" cy="15.5" r="2"/><path d="M4.5 25l6-6 4 4 3-3 4.5 4.5"/></svg></button>
     <div class="albBar" id="albBar"><button id="albPrev" aria-label="上一座">‹</button><div id="albCap"></div><button id="albNext" aria-label="下一座">›</button></div>
+    <button class="albBtn mapBtn" id="mapBtn" aria-label="旅行地圖"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8l7-3 10 3 7-3v19l-7 3-10-3-7 3z"/><path d="M11 5v19M21 8v19"/></svg></button>
+    <div class="tmap" id="tmap"><div class="tmIn"><div class="tmT">旅行地圖</div><div class="tmS" id="tmS"></div><div class="tmG" id="tmG"></div><button class="btn main tmX" id="tmX">回到花園</button></div></div>
     <button class="btn gbtn" id="gBtn">再玩一題</button>
   </div>
 
@@ -280,7 +297,7 @@ let S=null,sel=-1,hintCell=-1,sound=true,vib=true,NAME='舅舅奶奶',GD={fl:[],
 // Google 試算表網址（Apps Script 部署後貼在這裡；空白就只存在手機裡）
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzviOEJ9qi6EczdprPs3NetEgo-f6KSOFxx_aFEhBcRCxnVILFHSJqiLDABbN3lEnmbyg/exec';
 function pack(){return{S,GD,log:LOG,diff:DIFF,adj:ADJ}}
-function unpack(p){S=p&&p.S||null;GD=p&&p.GD||{fl:[],tree:null,album:[]};LOG=p&&p.log||[];DIFF=p&&p.diff||46;ADJ=p&&p.adj||0}
+function unpack(p){S=p&&p.S||null;GD=p&&p.GD||{fl:[],tree:null,album:[]};gInit();LOG=p&&p.log||[];DIFF=p&&p.diff||46;ADJ=p&&p.adj||0}
 function save(){try{P[NAME]=pack();localStorage.setItem(KEY,JSON.stringify({cur:NAME,P,sound,vib,big:document.documentElement.dataset.big||'0'}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return false;
   vib=d.vib!==false;sound=d.sound!==false;document.documentElement.dataset.big=d.big||'0';
@@ -364,7 +381,7 @@ async function syncGardens(){if(!await gardenReady())return;save();let n=0;
     const list=A.map((e,i)=>[e,i+1]);if(gd.tree)list.push([gd,A.length+1]);
     for(const[e,num]of list){if(e.sy||!e.tree||(e===GD&&WT&&!WT.done))continue;   // 還在澆水就先不送
       
-      queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,g:{tree:e.tree,fl:e.fl}});e.sy=1;n++}}
+      queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,city:cityOf(e.city).name,g:{tree:e.tree,fl:e.fl,city:e.city||'home'}});e.sy=1;n++}}
   if(n)save()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)syncGardens()});
 setTimeout(syncGardens,6000);
@@ -421,16 +438,35 @@ function judgeRecord(){const n=GD.tree?0:GD.fl.length,t=S.ms||0;let rec=false;
   if(GD.tree)GD.best=null;   // 新的一座花園，紀錄歸零
   if(FORCE_RECORD){rec=true;FORCE_RECORD=false}else if(n>=5&&GD.best&&t<GD.best)rec=true;
   GD.best=GD.best?Math.min(GD.best,t):t;return rec}
+// ---------- 花園旅行：城市 ----------
+// 加新城市：把圖放進 g/（852×1846），在這裡加一行就好（id 用英文，之後不要改）
+const CITIES=[
+  {id:'home',  name:'家鄉',bg:'g/bg.jpg'},
+  {id:'paris', name:'巴黎',bg:'g/bg_paris.jpg'},
+  {id:'london',name:'倫敦',bg:'g/bg_london.jpg'},
+  {id:'kyoto', name:'京都',bg:'g/bg_kyoto.jpg'},
+];
+const CITY=Object.fromEntries(CITIES.map(c=>[c.id,c])),cityOf=id=>CITY[id]||CITY.home;
+function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city]}
+// 抽下一站：這一輪沒去過的城市隨機抽；全部去過就開新一輪（但不會跟現在同一個）
+function pickNext(){gInit();const ids=CITIES.map(c=>c.id);let cand=ids.filter(id=>!GD.round.includes(id)),nw=false;
+  if(!cand.length){cand=ids.filter(id=>id!==GD.city);nw=true}if(!cand.length)cand=[GD.city];
+  GD.next=cand[Math.floor(Math.random()*cand.length)];GD.nextNew=nw;const im=new Image();im.src=cityOf(GD.next).bg}
+function moveCity(){if(!GD.next||!CITY[GD.next])pickNext();GD.round=GD.nextNew?[GD.next]:[...GD.round,GD.next];GD.city=GD.next;GD.next=null;GD.nextNew=false;setBg(GD.city);setTitle()}
+function setBg(id){const im=gfield.querySelector('.gbg'),src=cityOf(id).bg;if(im.getAttribute('src')!==src)im.src=src}
+function setTitle(){gInit();$('gtitle').textContent=GD.city==='home'?`${NAME}的花園`:`${NAME}在${cityOf(GD.city).name}的花園`;fitTitle()}
+// 標題太長就縮小字，左右留位置給地圖／相簿按鈕
+function fitTitle(){const t=$('gtitle');if(!gardenEl.clientWidth)return;let fs=30;t.style.fontSize=fs+'px';const max=gardenEl.clientWidth-112;while(t.scrollWidth>max&&fs>16){fs--;t.style.fontSize=fs+'px'}}
 function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
 function addFlower(rec){
-  if(GD.tree){GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null}
+  if(GD.tree){gInit();GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),city:GD.city,...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null;moveCity()}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
   const n=GD.fl.length,pref=n<10?free.filter(p=>PTS[p][1]>=1140&&PTS[p][0]>=110&&PTS[p][0]<=742):n<20?free.filter(p=>PTS[p][1]>=1050):[];
   if(pref.length)free=pref;
   const p=free[Math.floor(Math.random()*free.length)],last=GD.fl.length?GD.fl[GD.fl.length-1].k:-1;
   let k;do{k=Math.floor(Math.random()*NF)}while(k===last);
   GD.fl.push({p,k,f:Math.random()<.5?1:0,s:+(0.88+Math.random()*.24).toFixed(2),...(rec?{lush:1}:{})});
-  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();GD.done=today();tree=GD.tree}
+  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();GD.done=today();tree=GD.tree;pickNext()}
   return{idx:GD.fl.length-1,tree,rec:!!rec}}
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const gfield=$('gfield'),gardenEl=$('garden');
@@ -562,17 +598,17 @@ const SEASON={sakura:'春天',apple:'夏天',autumn:'秋天',pine:'冬天'};
 let ALBI=-1;
 function showAlbum(i){const A=GD.album;if(!A.length)return;ALBI=Math.max(0,Math.min(A.length-1,i));const e=A[ALBI];
   clearWater();TA=null;gfield.querySelectorAll('.fl,.spark').forEach(x=>x.remove());$('pop').classList.remove('on');
-  e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
-  $('albCap').innerHTML=`${(e.date||'').replace(/-/g,'.')}<br><span class="capl">${NAME}的花園長出一棵${TREES[e.tree][0]}</span>`;
+  setBg(e.city||'home');e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
+  $('albCap').innerHTML=`${(e.date||'').replace(/-/g,'.')}<br><span class="capl">${NAME}在${cityOf(e.city).name}，長出一棵${TREES[e.tree][0]}</span>`;
   { const sp=$('albCap').querySelector('.capl');let fs=17;sp.style.fontSize=fs+'px';const max=gardenEl.clientWidth-16-2*40-28;while(sp.scrollWidth>max&&fs>12){fs--;sp.style.fontSize=fs+'px'} }
   { const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect();$('albBar').style.top=(fr.top-gr.top+1185*fr.width/GW)+'px' }   // 樹根下方
   $('albPrev').disabled=ALBI===0;$('albNext').disabled=ALBI===A.length-1;
-  $('albBar').classList.add('on');$('albBtn').classList.remove('on');$('gtitle').style.visibility='hidden';
+  $('albBar').classList.add('on');tgBtns(false);$('gtitle').style.visibility='hidden';
   $('gBtn').textContent='回到花園';$('gBtn').dataset.alb='1';$('gBtn').classList.remove('hide')}
-function showGarden(res){clearWater();ALBI=-1;$('albBar').classList.remove('on');$('gtitle').style.visibility='';$('gBtn').dataset.alb='';
-  $('albBtn').classList.toggle('on',!res&&GD.album.length>0);
+function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove('on');setBg(GD.city);setTitle();$('albBar').classList.remove('on');$('gtitle').style.visibility='';$('gBtn').dataset.alb='';
+  tgBtns(!res&&GD.album.length>0);
   gfield.querySelectorAll('.fl,.spark').forEach(e=>e.remove());$('pop').classList.remove('on');
-  gardenEl.classList.add('on');fitField();
+  gardenEl.classList.add('on');fitField();fitTitle();
   const win=!!res,newI=win?res.idx:-1;
   GD.fl.forEach((f,i)=>{if(i!==newI)drawFlower(f,false)});
   if(GD.tree&&!(win&&res.tree))drawTree(GD.tree,false);
@@ -582,8 +618,9 @@ function showGarden(res){clearWater();ALBI=-1;$('albBar').classList.remove('on')
   const f=GD.fl[newI];
   setTimeout(()=>{if(!gardenEl.classList.contains('on'))return;
     dragWater(f,()=>{drawFlower(f,true);sparkle(f);tone([784,988,1319],.3,.12);setTimeout(()=>sparkle(f),600);
-      if(res.tree)setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},1800);
-      setTimeout(()=>{$('gBtn').classList.remove('hide');$('albBtn').classList.toggle('on',GD.album.length>0)},res.tree?4200:1600)})},600);
+      if(res.tree){setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},1800);
+        setTimeout(()=>{if(GD.next&&gardenEl.classList.contains('on')&&ALBI<0){pop(`下一站：${cityOf(GD.next).name}<br><small>下一座花園會種在${cityOf(GD.next).name}</small>`,4500);tone([659,784,988],.35,.14)}},6300)}
+      setTimeout(()=>{$('gBtn').classList.remove('hide');tgBtns(GD.album.length>0)},res.tree?4200:1600)})},600);
   setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
@@ -664,7 +701,7 @@ const LINES={morning:['今天也來種一朵花吧','早上的花開得最漂亮
   after:['下午好，來動動腦','慢慢來，不用急','今天的花會是什麼顏色呢'],night:['晚上好，玩一題就休息喔','今天辛苦了','慢慢玩，早點休息']};
 function greet(){const h=new Date().getHours(),k=h>=5&&h<11?'morning':h<14&&h>=11?'noon':h>=14&&h<18?'after':'night';
   const hi={morning:'早安',noon:'午安',after:'午安',night:'晚安'}[k];const L=LINES[k],day=new Date().getDate();
-  const el=$('hello');el.children[0].textContent=`${hi}，${NAME}`;const mom=NAME==='舅舅奶奶';$('gardenBtn').classList.toggle('letter',!mom);$('avTxt').textContent=[...NAME][0]||'';$('gtitle').textContent=`${NAME}的花園`}
+  const el=$('hello');el.children[0].textContent=`${hi}，${NAME}`;const mom=NAME==='舅舅奶奶';$('gardenBtn').classList.toggle('letter',!mom);$('avTxt').textContent=[...NAME][0]||'';setTitle();setBg(GD.city)}
 function switchTo(nm){save();NAME=nm;unpack(P[nm]);sel=-1;hintCell=-1;
   if(!S||S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i]))newGameQuiet();else render();
   save();greet();boardEl.classList.add('pre');setTimeout(intro,200)}
@@ -680,7 +717,7 @@ if(location.hash==='#demo'||!/github\.io$/.test(location.hostname))document.docu
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(load()&&!S.puzzle.every((v,i)=>(v||S.user[i])===S.solution[i])){render();introWhenReady()}else{newGameQuiet();introWhenReady()}
 greet();
-setTimeout(()=>{for(let k=0;k<NF;k++){const im=new Image();im.src=`g/f${String(k).padStart(2,'0')}.webp`}['bg.jpg','t_'+seasonTree()+'.webp'].forEach(f=>{const im=new Image();im.src='g/'+f})},300);
+setTimeout(()=>{for(let k=0;k<NF;k++){const im=new Image();im.src=`g/f${String(k).padStart(2,'0')}.webp`}['t_'+seasonTree()+'.webp'].forEach(f=>{const im=new Image();im.src='g/'+f});{const im=new Image();im.src=cityOf(GD.city).bg}},300);
 // ---------- 更版通知 ----------
 // 只要改 version.json：v 換成新字串就會跳一次視窗（title 標題、notes 每行一點、button 按鈕字，都可以自己改）
 let updShown=false;
@@ -697,6 +734,21 @@ function showUpd(t,notes,btn,fn){updShown=true;$('updT').textContent=t;$('updL')
 setTimeout(checkUpdate,3500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setInterval(checkUpdate,30*60*1000);
+// ---------- 旅行地圖：只顯示去過的城市＋在那裡長過的樹＋下一站 ----------
+function tgBtns(v){$('albBtn').classList.toggle('on',v);$('mapBtn').classList.toggle('on',v)}
+function showMap(){gInit();const order=[],trees={};
+  GD.album.forEach(e=>{const c=e.city||'home';if(!order.includes(c))order.push(c);(trees[c]=trees[c]||[]).push(e.tree)});
+  if(GD.tree&&!GD.album.includes(GD)){const c=GD.city;if(!order.includes(c))order.push(c);(trees[c]=trees[c]||[]).push(GD.tree)}
+  if(!order.includes(GD.city))order.push(GD.city);
+  const n=GD.album.length+(GD.tree?1:0);
+  $('tmS').textContent=`${NAME}已經種了 ${n} 座花園`;
+  let h=order.map(c=>{const C=cityOf(c),here=c===GD.city&&!GD.tree;
+    return`<div class="tmC"><div class="ph" style="background-image:url('${C.bg}')"></div><div class="nm">${C.name}</div>
+      <div class="tr">${(trees[c]||[]).map(t=>`<img src="g/t_${t}.webp" alt="${TREES[t][0]}">`).join('')}</div>${here?'<span class="now">現在在這裡</span>':''}</div>`}).join('');
+  const nx=GD.next?cityOf(GD.next).name:'';
+  h+=`<div class="tmC q"><div class="ph">?</div><div class="nm">${nx?'下一站：'+nx:'下一站'}</div><div class="tr" style="font-size:15px;color:#8a7d62;align-items:center">${nx?'':'開滿就知道囉'}</div></div>`;
+  $('tmG').innerHTML=h;$('tmap').classList.add('on');$('tmap').scrollTop=0}
+$('mapBtn').onclick=showMap;$('tmX').onclick=()=>$('tmap').classList.remove('on');
 }
 </script>
 </body>
