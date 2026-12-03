@@ -205,9 +205,10 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .cell.wrong span{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#d9480f}
 .cell.wrong::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #e0531f;pointer-events:none;animation:numin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl,0s)}
 .cell.wrong::after{content:attr(data-a);position:absolute;right:3px;top:1px;font-size:calc(var(--cw,44px) * .36);line-height:1;color:var(--leaf);font-weight:900}
-.updT{font-size:28px;font-weight:900;color:var(--leaf);margin:0 0 12px}
-.updL{margin:0 0 20px;padding:0;list-style:none;text-align:left;font-size:22px;font-weight:700;line-height:1.5;color:#4a4335}
-.updL li{padding:8px 0 8px 30px;position:relative;border-top:1px solid #eee6d4}.updL li::before{content:"🌱";position:absolute;left:0;top:8px}
+.updT{font-size:22px;font-weight:500;color:var(--leaf);margin:0 0 10px}
+.updL{margin:0 0 18px;padding:0 0 0 1.2em;text-align:left;font-size:17px;font-weight:400;line-height:1.6;color:#4a4335}
+.updL li{padding:3px 0}
+#updBtn{display:block;width:140px;height:46px;margin:0 auto;font-size:18px;font-weight:500;box-shadow:0 3px 0 #2c6a28}
 #upd{z-index:9999}
 .mapBtn{right:auto;left:6px}
 .tmap{position:absolute;inset:0;z-index:4005;background:rgba(255,251,240,.97);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -256,7 +257,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
     <button class="btn gbtn" id="gBtn">再玩一題</button>
   </div>
 
-  <div class="dlg" id="upd"><div class="dlgbox"><div class="updT" id="updT"></div><ul class="updL" id="updL"></ul><button class="btn main" id="updBtn" style="max-width:none"></button></div></div>
+  <div class="dlg" id="upd"><div class="dlgbox"><div class="updT" id="updT"></div><ul class="updL" id="updL"></ul><button class="btn main" id="updBtn"></button></div></div>
   <div class="dlg" id="dlg"><div class="dlgbox"><p id="dlgTxt"></p><div class="dlgbtns"><button class="btn sub" id="dlgNo">取消</button><button class="btn main" id="dlgYes">開新花園</button></div></div></div>
   <div class="sheet" id="sheet" role="dialog" aria-label="設定">
     <h3>設定</h3>
