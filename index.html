@@ -266,6 +266,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
     <div class="row">震動<div class="seg" id="vibSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     <div class="row">聲音<div class="seg" id="soundSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     <div class="row">題目<div class="seg"><button id="newBtn">換一題</button></div></div>
+    <div class="row">難度<div class="seg" id="diffSeg"><button data-d="1">簡單一點</button><button data-d="-1">難一點</button></div></div>
     <div class="row demo">示範用<div class="seg"><button id="demoWin">直接過關</button><button id="demoFill">花園剩 1 朵</button><button id="demoRec">破紀錄</button></div></div>
     <div class="row demo">看長樹<div class="seg" id="treeSeg"><button data-t="sakura">櫻花</button><button data-t="apple">蘋果</button><button data-t="autumn">楓樹</button><button data-t="pine">雪松</button></div></div>
     <button class="btn sub" id="closeSet" style="margin-top:14px;max-width:none">好了</button>
@@ -697,6 +698,11 @@ $('sizeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;documen
 $('vibSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;vib=b.dataset.v==='1';syncSeg();save();if(vib)haptic(2)};
 $('soundSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;sound=b.dataset.v==='1';syncSeg();save()};
 $('newBtn').onclick=()=>{sheet.classList.remove('on');newGame()};
+// 手動調難度：一次少給（或多給）2 個數字，從下一題開始；之後自動調整從這裡重新觀察
+$('diffSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const harder=b.dataset.d==='-1';
+  const nd=Math.max(34,Math.min(50,DIFF+(harder?-2:2)));
+  if(nd===DIFF){toast(harder?'已經是最難的囉':'已經是最簡單的囉');return}
+  DIFF=nd;ADJ=LOG.length;save();toast(harder?'好，下一題開始會難一點':'好，下一題開始會簡單一點')};
 
 const LINES={morning:['今天也來種一朵花吧','早上的花開得最漂亮','先喝口茶，再慢慢玩'],noon:['吃飽了嗎？來玩一題','午後慢慢玩，不用急','花園在等您喔'],
   after:['下午好，來動動腦','慢慢來，不用急','今天的花會是什麼顏色呢'],night:['晚上好，玩一題就休息喔','今天辛苦了','慢慢玩，早點休息']};
