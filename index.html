@@ -542,7 +542,8 @@ function bubbleSnd(){if(!sound)return;try{actx=actx||new(window.AudioContext||wi
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.11);
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.13)}}catch(e){}}
 function bubbles(x,y,h){for(let n=0;n<14;n++){const b=document.createElement('div'),sz=14+Math.random()*30;b.className='bub';
-    b.style.cssText=`left:${(x+(Math.random()-.5)*h*.6)/GW*100}%;top:${(y-h*(.35+Math.random()*.5))/GH*100}%;width:${sz}px;height:${sz}px;`+
+    const BC=['255,182,206','182,220,255','200,240,190','255,230,160','220,200,255','190,240,240'];
+    b.style.cssText=`background:rgba(${BC[n%BC.length]},.5);left:${(x+(Math.random()-.5)*h*.6)/GW*100}%;top:${(y-h*(.35+Math.random()*.5))/GH*100}%;width:${sz}px;height:${sz}px;`+
       `--rise:${90+Math.random()*140}px;--wx:${(Math.random()-.5)*36}px;--t:${1.3+Math.random()*.8}s;--dl:${Math.random()*.5}s`;
     gfield.appendChild(b);setTimeout(()=>b.remove(),3000)}}
 function addFlower(rec){
