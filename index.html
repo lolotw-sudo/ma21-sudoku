@@ -182,6 +182,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .toast{background:#fff;border-radius:20px;padding:12px 20px;font-size:20px;font-weight:700;color:#4a4335;box-shadow:0 4px 14px rgba(0,0,0,.1);opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;line-height:1.4;max-width:100%}
 .toast.on{opacity:1}
 .row.demo{display:none}html.demo .row.demo{display:flex}
+.row.demo{flex-wrap:wrap;row-gap:8px}.row.demo .seg{flex-wrap:wrap;width:100%;justify-content:flex-start}
 /* 長按提示：按住變大 → 爆開 → 顯示答案 */
 .tool{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .tool.charging,.tool.burst{z-index:30}
@@ -294,7 +295,9 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
     <div class="row">題目<div class="seg"><button id="newBtn">換一題</button></div></div>
     <div class="row">難度<div class="seg" id="diffSeg"><button data-d="1">簡單一點</button><button data-d="-1">難一點</button></div></div>
     <div class="row demo">示範用<div class="seg"><button id="demoWin">直接過關</button><button id="demoFill">花園剩 1 朵</button><button id="demoRec">破紀錄</button></div></div>
-    <div class="row demo">看長樹<div class="seg" id="treeSeg"><button data-t="sakura">櫻花</button><button data-t="apple">蘋果</button><button data-t="autumn">楓樹</button><button data-t="pine">雪松</button></div></div>
+    <div class="row demo">看長樹<div class="seg" id="treeSeg"><button data-t="sakura">櫻花</button><button data-t="apple">蘋果</button><button data-t="autumn">楓樹</button><button data-t="pine">雪松</button><button data-t="kaki">柿子</button><button data-t="lemon">檸檬</button><button data-t="green">大樹</button><button data-t="plum">梅花</button></div></div>
+    <div class="row demo">跳到第幾朵<div class="seg" id="jumpSeg"><button data-n="3">3 冒芽</button><button data-n="7">7 配件</button><button data-n="10">10 小葉</button><button data-n="15">15 大葉</button><button data-n="20">20 長高</button><button data-n="25">25 配件</button><button data-n="30">30 大樹</button></div></div>
+    <div class="row demo">換城市<div class="seg" id="citySeg"></div></div>
     <button class="btn sub" id="closeSet" style="margin-top:14px;max-width:none">好了</button>
   </div>
 </div>
@@ -803,6 +806,13 @@ $('gardenBtn').onclick=()=>showGarden(null);
 $('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('demoRec').onclick=()=>{FORCE_RECORD=true;$('demoWin').onclick()};
+// 測試用：重開這座花園、種到「第 N 朵的前一朵」，下一題就會看到第 N 朵的效果
+$('jumpSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;gInit();
+  GD.fl=[];GD.tree=null;GD.sap=null;GD.acc=[];GD.next=null;while(GD.fl.length<n-1)addFlower();save();sheet.classList.remove('on');
+  toast(`花園停在第 ${n-1} 朵<br>再過一關就是第 ${n} 朵`)};
+$('citySeg').innerHTML=CITIES.map(c=>`<button data-c="${c.id}">${c.name}</button>`).join('');
+$('citySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;gInit();GD.city=b.dataset.c;if(!GD.round.includes(GD.city))GD.round.push(GD.city);
+  GD.acc=[];save();setBg(GD.city);setTitle();sheet.classList.remove('on');toast(`換到${cityOf(GD.city).name}`)};
 $('demoFill').onclick=()=>{if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();save();sheet.classList.remove('on');toast('再過一關，花園就開滿了')};
 const sheet=$('sheet');
 function syncSeg(){[...$('sizeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===(document.documentElement.dataset.big||'0')));
