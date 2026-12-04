@@ -231,6 +231,8 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .busyBox{background:#fff;border-radius:24px;padding:26px 28px;text-align:center;font-size:20px;font-weight:700;color:#4a4335;line-height:1.5;max-width:300px}
 .spin{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:5px solid #e3efd9;border-top-color:var(--leaf);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.fl.acc img{animation:none}
+.fl.acc.grow img{animation:grow 1.3s cubic-bezier(.2,1.35,.4,1) both}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -390,7 +392,7 @@ async function syncGardens(){if(!await gardenReady())return;save();let n=0;
     const list=A.map((e,i)=>[e,i+1]);if(gd.tree)list.push([gd,A.length+1]);
     for(const[e,num]of list){if(e.sy||!e.tree||(e===GD&&WT&&!WT.done))continue;   // 還在澆水就先不送
       
-      queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,city:cityOf(e.city).name,g:{tree:e.tree,fl:e.fl,city:e.city||'home'}});e.sy=1;n++}}
+      queueSync({kind:'garden',name:nm,garden:num,date:e===gd?(gd.done||today()):(e.date||''),tree:TREES[e.tree]?TREES[e.tree][0]:e.tree,city:cityOf(e.city).name,g:{tree:e.tree,fl:e.fl,city:e.city||'home',...(e.acc?{acc:e.acc}:{})}});e.sy=1;n++}}
   if(n)save()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){syncGardens();queueSnap()}});
 // ---------- 雲端存檔：換手機／換瀏覽器接著玩；兩台進度不同時以種得多的為準 ----------
@@ -405,7 +407,7 @@ async function queueSnap(){if(!await snapReady())return;save();const item=snapOf
 async function fetchCloud(nm){if(!await snapReady())return null;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
   try{const d=await (await fetch(SYNC_URL+'?restore=1&name='+encodeURIComponent(nm),{cache:'no-store',signal:ac.signal})).json();return d&&!d.none&&d.s?d:null}catch(e){return null}finally{clearTimeout(t)}}
 function fromCloud(d){const gd=d.s.gd,n=gd.albumN||0;delete gd.albumN;
-  gd.album=(d.gardens||[]).filter(x=>x.n<=n).map(x=>({fl:x.g.fl,tree:x.g.tree,city:x.g.city||'home',date:x.date,sy:1}));
+  gd.album=(d.gardens||[]).filter(x=>x.n<=n).map(x=>({fl:x.g.fl,tree:x.g.tree,city:x.g.city||'home',date:x.date,...(x.g.acc?{acc:x.g.acc}:{}),sy:1}));
   const log=d.s.log||[];return{GD:gd,log,diff:d.s.diff||46,adj:log.length}}
 // 花園小圖（跟 garden.html 同一套畫法），給「找到存檔」對話框用
 const ldImg=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
@@ -415,7 +417,10 @@ async function gardenThumb(g,w){const parts=[];
     const comp=f.lush?[[-.34,-.05,.6],[.36,-.03,.65],[-.6,.02,.48],[.62,.03,.5]]:[[-.34,-.05,.55],[.36,-.03,.6]];
     comp.forEach(([dx,dy,sz])=>{if(f.lush||r()<.8){const fl=r()<.5;parts.push({x:x+dx*h,y:y+dy*h,h:h*sz*(0.85+r()*.25),src,flip:fl})}});
     parts.push({x,y,h,src,flip:!!f.f})});
+  const st=g.tree?0:stageOf((g.fl||[]).length);
+  (g.acc||[]).forEach(a=>parts.push({x:a.x,y:a.y,h:a.h,src:`g/acc_${a.id}.webp`,flip:false}));
   if(g.tree)parts.push({x:GW/2,y:1130,h:800,src:`g/t_${g.tree}.webp`,flip:false});
+  else if(st)parts.push({x:GW/2,y:1170,h:SAPH[st]*SAP_K,src:`g/sap${st}.webp`,flip:false});
   parts.sort((a,b)=>a.y-b.y);const bg=cityOf(g.city).bg,ims={};
   await Promise.all([...new Set([bg,...parts.map(q=>q.src)])].map(u=>ldImg(u).then(i=>ims[u]=i)));
   const top=700,H=GH-top,sc=w/GW,cv=document.createElement('canvas');cv.width=w;cv.height=Math.round(H*sc);const c=cv.getContext('2d');
@@ -491,9 +496,10 @@ const CITIES=[
   {id:'paris', name:'巴黎',bg:'g/bg_paris.jpg'},
   {id:'london',name:'倫敦',bg:'g/bg_london.jpg'},
   {id:'kyoto', name:'京都',bg:'g/bg_kyoto.jpg'},
+  {id:'taipei',name:'台北',bg:'g/bg_taipei.jpg'},
 ];
 const CITY=Object.fromEntries(CITIES.map(c=>[c.id,c])),cityOf=id=>CITY[id]||CITY.home;
-function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city]}
+function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city];if(!GD.tree&&GD.fl&&GD.fl.length>=3&&!GD.sap)GD.sap=seasonNow()}
 // 抽下一站：這一輪沒去過的城市隨機抽；全部去過就開新一輪（但不會跟現在同一個）
 function pickNext(){gInit();const ids=CITIES.map(c=>c.id);let cand=ids.filter(id=>!GD.round.includes(id)),nw=false;
   if(!cand.length){cand=ids.filter(id=>id!==GD.city);nw=true}if(!cand.length)cand=[GD.city];
@@ -503,17 +509,35 @@ function setBg(id){const im=gfield.querySelector('.gbg'),src=cityOf(id).bg;if(im
 function setTitle(){gInit();$('gtitle').textContent=GD.city==='home'?`${NAME}的花園`:`${NAME}在${cityOf(GD.city).name}的花園`;fitTitle()}
 // 標題太長就縮小字，左右留位置給地圖／相簿按鈕
 function fitTitle(){const t=$('gtitle');if(!gardenEl.clientWidth)return;let fs=30;t.style.fontSize=fs+'px';const max=gardenEl.clientWidth-112;while(t.scrollWidth>max&&fs>16){fs--;t.style.fontSize=fs+'px'}}
-function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
+function seasonNow(){const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
+function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}return seasonNow()}
+// 樹苗分四階段長大：第 3 朵冒芽、第 10 朵兩片小葉、第 15 朵葉子變大、第 20 朵長高；第 30 朵長成大樹（樹種在第 3 朵那天決定）
+const SAP_AT=[3,10,15,20],SAPH={1:185,2:223,3:324,4:717},SAP_K=.65,stageOf=n=>n>=20?4:n>=15?3:n>=10?2:n>=3?1:0;
+const SAP_MSG={1:'土裡冒出一點點綠芽',2:'長出兩片小葉子了',3:'葉子越長越大',4:'小樹苗長高了'};
+// 配件：每座花園第 7 朵、第 25 朵各出現一個，從「這個城市的配件＋不分區的配件」隨機抽，同一座不重複；位置在左右兩側草地隨機（一左一右）
+// 加配件：圖放 g/acc_<id>.webp，在 ACC 加名字、在 ACC_POOL 放進城市（any＝不分區）
+const ACC_AT=[7,25];
+const ACC={basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺'};
+const ACC_POOL={any:['basket'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot']};
+function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.city]||[]),...ACC_POOL.any].filter(id=>!have.includes(id));
+  if(!pool.length)return null;const id=pool[Math.floor(Math.random()*pool.length)];
+  const used=(GD.acc||[]).map(a=>a.side),side=used.length?(used[0]==='L'?'R':'L'):(Math.random()<.5?'L':'R');
+  const y=1090+Math.random()*190,x=side==='L'?70+Math.random()*130:GW-70-Math.random()*130,h=Math.round(scaleAt(y)*1.5);
+  return{id,side,x:Math.round(x),y:Math.round(y),h}}
+function drawAcc(a,grow){addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0)}
 function addFlower(rec){
-  if(GD.tree){gInit();GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),city:GD.city,...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null;moveCity()}
+  if(GD.tree){gInit();GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),city:GD.city,...(GD.acc&&GD.acc.length?{acc:GD.acc}:{}),...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null;GD.sap=null;GD.acc=[];moveCity()}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
   const n=GD.fl.length,pref=n<10?free.filter(p=>PTS[p][1]>=1140&&PTS[p][0]>=110&&PTS[p][0]<=742):n<20?free.filter(p=>PTS[p][1]>=1050):[];
   if(pref.length)free=pref;
   const p=free[Math.floor(Math.random()*free.length)],last=GD.fl.length?GD.fl[GD.fl.length-1].k:-1;
   let k;do{k=Math.floor(Math.random()*NF)}while(k===last);
   GD.fl.push({p,k,f:Math.random()<.5?1:0,s:+(0.88+Math.random()*.24).toFixed(2),...(rec?{lush:1}:{})});
-  let tree=null;if(GD.fl.length>=PTS.length){GD.tree=seasonTree();GD.done=today();tree=GD.tree;pickNext()}
-  return{idx:GD.fl.length-1,tree,rec:!!rec}}
+  let tree=null,stage=0;const n2=GD.fl.length;
+  if(n2>=PTS.length){GD.tree=FORCE_TREE?seasonTree():(GD.sap||seasonTree());GD.sap=null;GD.done=today();tree=GD.tree;pickNext()}
+  else if(SAP_AT.includes(n2)){if(!GD.sap)GD.sap=seasonNow();stage=stageOf(n2)}
+  let acc=null;if(ACC_AT.includes(n2)){gInit();acc=pickAcc();if(acc)(GD.acc=GD.acc||[]).push(acc)}
+  return{idx:GD.fl.length-1,tree,stage,acc,rec:!!rec}}
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const gfield=$('gfield'),gardenEl=$('garden');
 function fitField(){const w=gardenEl.clientWidth,h=gardenEl.clientHeight,r=GW/GH;let fw=w,fh=w/r;if(fh<h){fh=h;fw=h*r}gfield.style.width=fw+'px';gfield.style.height=fh+'px';const st=parseFloat(getComputedStyle(document.querySelector('.phone')).paddingTop)||0;$('gtitle').style.top=(fh-h+22+st)+'px'}
@@ -529,11 +553,14 @@ function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);
     const an=grow==='swell'?(n<2?'swell':'grow'):(grow?'grow':''),dl=grow==='swell'?(n<2?.1*n:.5+(n-2)*.25):(grow?.35+n*.2:0);
     els.push(addEl(x+dx*h,y+dy*h,h*sz*(0.85+r()*.25),src,(fl?'flip ':'')+an,dl))}});
   els.push(addEl(x,y,h,src,(f.f?'flip ':'')+(grow==='swell'?'swell':grow?'grow':''),0));return els}
+// 樹苗（g/sap1~4.webp）
+function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree,.fl.sprout').forEach(e=>e.remove());
+  addEl(GW/2,1170,SAPH[st]*SAP_K,`g/sap${st}.webp`,'sprout'+(grow?' grow':''),0)}
 // 樹：樹根固定、主幹微動、樹梢擺動最大，另加細碎的樹葉抖動
 let TA=null;
-function drawTree(t,grow){
+function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree,.fl.sprout').forEach(e=>e.remove());
   const d=document.createElement('div');d.className='fl tree'+(grow?' grow':'');
-  d.style.cssText=`left:${GW/2/GW*100}%;top:${1130/GH*100}%;height:${800/GH*100}%;z-index:1130`;
+  d.style.cssText=`left:${GW/2/GW*100}%;top:${1130/GH*100}%;height:${800*sc/GH*100}%;z-index:1130`;
   const cv=document.createElement('canvas');d.appendChild(cv);gfield.appendChild(d);
   const img=new Image();img.src=`g/t_${t}.webp`;
   img.onload=()=>{const PADR=.06,iw=img.naturalWidth,ih=img.naturalHeight,pad=Math.round(iw*PADR);
@@ -644,7 +671,7 @@ const SEASON={sakura:'春天',apple:'夏天',autumn:'秋天',pine:'冬天'};
 let ALBI=-1;
 function showAlbum(i){const A=GD.album;if(!A.length)return;ALBI=Math.max(0,Math.min(A.length-1,i));const e=A[ALBI];
   clearWater();TA=null;gfield.querySelectorAll('.fl,.spark').forEach(x=>x.remove());$('pop').classList.remove('on');
-  setBg(e.city||'home');e.fl.forEach(f=>drawFlower(f,false));drawTree(e.tree,false);
+  setBg(e.city||'home');e.fl.forEach(f=>drawFlower(f,false));(e.acc||[]).forEach(a=>drawAcc(a,false));drawTree(e.tree,false);
   $('albCap').innerHTML=`${(e.date||'').replace(/-/g,'.')}<br><span class="capl">${NAME}在${cityOf(e.city).name}，長出一棵${TREES[e.tree][0]}</span>`;
   { const sp=$('albCap').querySelector('.capl');let fs=17;sp.style.fontSize=fs+'px';const max=gardenEl.clientWidth-16-2*40-28;while(sp.scrollWidth>max&&fs>12){fs--;sp.style.fontSize=fs+'px'} }
   { const fr=gfield.getBoundingClientRect(),gr=gardenEl.getBoundingClientRect();$('albBar').style.top=(fr.top-gr.top+1185*fr.width/GW)+'px' }   // 樹根下方
@@ -657,7 +684,9 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
   gardenEl.classList.add('on');fitField();fitTitle();
   const win=!!res,newI=win?res.idx:-1;
   GD.fl.forEach((f,i)=>{if(i!==newI)drawFlower(f,false)});
+  (GD.acc||[]).forEach(a=>{if(!(win&&res.acc&&a===res.acc))drawAcc(a,false)});
   if(GD.tree&&!(win&&res.tree))drawTree(GD.tree,false);
+  else if(!GD.tree){const st=stageOf(GD.fl.length)-(win&&res.stage?1:0);if(st>0)drawSprout(st,false)}
   $('gBtn').textContent=win?'再玩一題':'回去玩';$('gBtn').dataset.win=win?'1':'';$('gBtn').classList.toggle('hide',win);
   if(!win)return;
   pop(PRAISE[Math.floor(Math.random()*PRAISE.length)],2400);tone([523,659,784,1047],.4,.14);
@@ -666,7 +695,11 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
     dragWater(f,()=>{drawFlower(f,true);sparkle(f);tone([784,988,1319],.3,.12);setTimeout(()=>sparkle(f),600);
       if(res.tree){setTimeout(()=>{drawTree(res.tree,true);pop(`花園開滿了！<br>長出了一棵${TREES[res.tree][0]}`,4200);tone([523,659,784,1047,1319],.5,.18)},1800);
         setTimeout(()=>{if(GD.next&&gardenEl.classList.contains('on')&&ALBI<0){pop(`下一站：${cityOf(GD.next).name}<br><small>下一座花園會種在${cityOf(GD.next).name}</small>`,4500);tone([659,784,988],.35,.14)}},6300)}
-      setTimeout(()=>{$('gBtn').classList.remove('hide');tgBtns(GD.album.length>0)},res.tree?4200:1600)})},600);
+      if(res.acc)setTimeout(()=>{if(!gardenEl.classList.contains('on'))return;drawAcc(res.acc,true);
+        pop(`花園裡出現了${ACC[res.acc.id]}`,3200);tone([784,988,1175,1568],.35,.13);haptic(2)},1500);
+      if(res.stage)setTimeout(()=>{if(!gardenEl.classList.contains('on'))return;drawSprout(res.stage,true);
+        pop(SAP_MSG[res.stage],3200);tone([[659,784,1047],[659,784,988],[659,784,988,1175],[659,784,988,1319]][res.stage-1],.4,.15);haptic(2)},1500);
+      setTimeout(()=>{$('gBtn').classList.remove('hide');tgBtns(GD.album.length>0)},res.tree?4200:(res.stage||res.acc)?3600:1600)})},600);
   setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
@@ -768,7 +801,7 @@ function commitName(){const nm=$('nameIn').value.trim().slice(0,8);if(!nm||nm===
   Promise.all([fetchCloud(nm),new Promise(r=>setTimeout(r,800))]).then(([d])=>{$('busy').classList.remove('on');
     if(d){const c=fromCloud(d),g=c.GD;
       $('dlgTxt').innerHTML=`找到「${nm}」的花園<br><img class="dlgPic" alt=""><br>要接著玩嗎？`;
-      gardenThumb({fl:g.fl,tree:g.tree,city:g.city},480).then(u=>{const im=$('dlgTxt').querySelector('.dlgPic');if(im)im.src=u});
+      gardenThumb({fl:g.fl,tree:g.tree,sap:g.sap,city:g.city,acc:g.acc},480).then(u=>{const im=$('dlgTxt').querySelector('.dlgPic');if(im)im.src=u});
       $('dlgYes').textContent='接著玩';$('dlg').classList.add('on');
       $('dlgYes').onclick=()=>{$('dlg').classList.remove('on');P[nm]=c;switchTo(nm);toast(`歡迎回來「${nm}」`)}}
     else{$('dlgTxt').innerHTML=`「${nm}」是新的名字<br>要開一座新的花園嗎？`;$('dlgYes').textContent='開新花園';$('dlg').classList.add('on');
