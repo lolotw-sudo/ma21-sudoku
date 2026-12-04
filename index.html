@@ -233,6 +233,16 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 @keyframes spin{to{transform:rotate(360deg)}}
 .fl.acc img{animation:none}
 .fl.acc.grow img{animation:grow 1.3s cubic-bezier(.2,1.35,.4,1) both}
+.fl.acc{cursor:pointer}
+.fl.acc.tap img{animation:acctap .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes acctap{0%{transform:scale(1)}30%{transform:scale(1.12,.88)}60%{transform:scale(.94,1.08)}100%{transform:scale(1)}}
+.bub{position:absolute;border-radius:50%;pointer-events:none;z-index:4001;
+  background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 14%,rgba(255,255,255,.15) 26%,rgba(170,220,255,.18) 60%,rgba(120,190,255,.45) 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 0 6px rgba(150,210,255,.4);transform:translate(-50%,-50%);animation:bubup var(--t,1.6s) ease-out var(--dl,0s) both}
+@keyframes bubup{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  50%{transform:translate(calc(-50% + var(--wx)),calc(-50% - var(--rise)*.55)) scale(1)}
+  88%{opacity:1;transform:translate(calc(-50% - var(--wx)*.6),calc(-50% - var(--rise))) scale(1.05)}
+  100%{opacity:0;transform:translate(calc(-50% - var(--wx)*.6),calc(-50% - var(--rise))) scale(1.6)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -524,7 +534,17 @@ function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.ci
   const used=(GD.acc||[]).map(a=>a.side),side=used.length?(used[0]==='L'?'R':'L'):(Math.random()<.5?'L':'R');
   const y=1090+Math.random()*190,x=side==='L'?70+Math.random()*130:GW-70-Math.random()*130,h=Math.round(scaleAt(y)*1.5);
   return{id,side,x:Math.round(x),y:Math.round(y),h}}
-function drawAcc(a,grow){addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0)}
+function drawAcc(a,grow){const d=addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0);d.dataset.x=a.x;d.dataset.y=a.y;d.dataset.h=a.h;return d}
+// 點配件：彈一下、冒出一串泡泡，加「啵啵」泡泡聲
+function bubbleSnd(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
+  for(let k=0;k<6;k++){const t=t0+k*.075+Math.random()*.04,f=320+Math.random()*380,o=actx.createOscillator(),g=actx.createGain();o.type='sine';
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.6,t+.07);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.11);
+    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.13)}}catch(e){}}
+function bubbles(x,y,h){for(let n=0;n<14;n++){const b=document.createElement('div'),sz=12+Math.random()*24;b.className='bub';
+    b.style.cssText=`left:${(x+(Math.random()-.5)*h*.6)/GW*100}%;top:${(y-h*(.35+Math.random()*.5))/GH*100}%;width:${sz}px;height:${sz}px;`+
+      `--rise:${90+Math.random()*140}px;--wx:${(Math.random()-.5)*36}px;--t:${1.3+Math.random()*.8}s;--dl:${Math.random()*.5}s`;
+    gfield.appendChild(b);setTimeout(()=>b.remove(),3000)}}
 function addFlower(rec){
   if(GD.tree){gInit();GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),city:GD.city,...(GD.acc&&GD.acc.length?{acc:GD.acc}:{}),...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null;GD.sap=null;GD.acc=[];moveCity()}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
@@ -554,11 +574,11 @@ function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);
     els.push(addEl(x+dx*h,y+dy*h,h*sz*(0.85+r()*.25),src,(fl?'flip ':'')+an,dl))}});
   els.push(addEl(x,y,h,src,(f.f?'flip ':'')+(grow==='swell'?'swell':grow?'grow':''),0));return els}
 // 樹苗（g/sap1~4.webp）
-function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree,.fl.sprout').forEach(e=>e.remove());
-  addEl(GW/2,1170,SAPH[st]*SAP_K,`g/sap${st}.webp`,'sprout'+(grow?' grow':''),0)}
+function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree,.fl.sapl').forEach(e=>e.remove());
+  addEl(GW/2,1170,SAPH[st]*SAP_K,`g/sap${st}.webp`,'sapl'+(grow?' grow':''),0)}
 // 樹：樹根固定、主幹微動、樹梢擺動最大，另加細碎的樹葉抖動
 let TA=null;
-function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree,.fl.sprout').forEach(e=>e.remove());
+function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree,.fl.sapl').forEach(e=>e.remove());
   const d=document.createElement('div');d.className='fl tree'+(grow?' grow':'');
   d.style.cssText=`left:${GW/2/GW*100}%;top:${1130/GH*100}%;height:${800*sc/GH*100}%;z-index:1130`;
   const cv=document.createElement('canvas');d.appendChild(cv);gfield.appendChild(d);
@@ -703,6 +723,8 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
   setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
+gfield.addEventListener('click',e=>{const a=e.target.closest('.fl.acc');if(!a||WT&&!WT.done)return;
+  a.classList.remove('tap');void a.offsetWidth;a.classList.add('tap');bubbles(+a.dataset.x,+a.dataset.y,+a.dataset.h);bubbleSnd();haptic(1)});
 boardEl.addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render()});
 // 長按自己填的數字：對答案
 let lp=null;
