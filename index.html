@@ -256,6 +256,8 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .tmC.go{cursor:pointer}
 .tmC.go:active{transform:scale(.97)}
 .tmC .see{font-size:15px;font-weight:700;color:var(--leaf);margin-top:6px}
+.aim.set{animation:aimpulse 1.2s ease-in-out infinite}
+@keyframes aimpulse{50%{border-color:rgba(255,236,120,1);scale:1.12}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -706,15 +708,17 @@ function dragWater(f,onBloom){
   me.hintT=setTimeout(showGhost,3500);
   let st=null;
   can.addEventListener('pointerdown',e=>{if(me.done||!can.classList.contains('live'))return;e.preventDefault();can.setPointerCapture(e.pointerId);
-    me.dragging=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());
+    me.dragging=true;clearTimeout(me.hintT);aim.classList.remove('set');gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());
     const l=parseFloat(can.style.left),t=parseFloat(can.style.top);st={x:e.clientX,y:e.clientY,l,t,ts:Date.now(),moved:0};can.classList.remove('rest');can.classList.add('held');haptic(1)});
-  // 左右放大 1.35 倍：手指不用拖到螢幕邊緣，壺嘴也到得了最左、最右
+  // 左右放大 1.15 倍：手指不用拖到螢幕最邊緣，壺嘴也到得了最左、最右
   can.addEventListener('pointermove',e=>{if(!st||me.done)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.moved=Math.max(st.moved,Math.hypot(dx,dy));
-    const l=Math.min(Math.max(st.l+dx*1.35,-.86*W+6),gw-.86*W-6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
+    const l=Math.min(Math.max(st.l+dx*1.15,-.86*W+6),gw-.86*W-6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
     if(st.moved>10){moveAim(l,t);aim.classList.add('on')}});
-  const up=()=>{if(!st||me.done)return;const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
-    if(tap){pour(null);return}
-    if(moved>40){pour(landing(l,t));return}
+  // 放開＝先放好、不倒水；點一下水壺才倒水。被系統中斷（pointercancel）時也只是停在原地
+  const say=html=>{const el=$('pop');el.innerHTML=html;el.classList.remove('on');el.classList.add('stay')};
+  const up=e=>{if(!st||me.done)return;const cancel=e&&e.type==='pointercancel';const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
+    if(tap&&!cancel){pour(me.placed?landing(l,t):null);return}
+    if(moved>40||me.placed){me.placed=true;moveAim(l,t);aim.classList.add('on','set');say('點一下水壺，就澆在這裡<br><small>想換位置，再拖一次</small>');return}
     can.style.transition='left .5s ease,top .5s ease';can.style.left=restL+'px';can.style.top=restT+'px';aim.classList.remove('on');
     setTimeout(()=>{if(!me.done){can.style.transition='none';can.classList.add('rest')}},520);me.hintT=setTimeout(showGhost,2500)};
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
