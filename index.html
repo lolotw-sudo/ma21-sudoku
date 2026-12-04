@@ -247,6 +247,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   70%{transform:translate(calc(-50% - var(--wx)),calc(-50% - var(--rise)*.75)) scale(1)}
   92%{opacity:1;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.05)}
   100%{opacity:0;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.35)}}
+.fl.sapl.out{transition:opacity 1.4s ease;opacity:0}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -581,11 +582,13 @@ function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);
     els.push(addEl(x+dx*h,y+dy*h,h*sz*(0.85+r()*.25),src,(fl?'flip ':'')+an,dl))}});
   els.push(addEl(x,y,h,src,(f.f?'flip ':'')+(grow==='swell'?'swell':grow?'grow':''),0));return els}
 // 樹苗（g/sap1~4.webp）
-function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree,.fl.sapl').forEach(e=>e.remove());
+// 換階段時舊的樹苗慢慢淡出（新的同時長出來），不會一下子消失
+function fadeSapl(){gfield.querySelectorAll('.fl.sapl:not(.out)').forEach(e=>{e.classList.add('out');setTimeout(()=>e.remove(),1600)})}
+function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree').forEach(e=>e.remove());if(grow)fadeSapl();else gfield.querySelectorAll('.fl.sapl').forEach(e=>e.remove());
   addEl(GW/2,1170,SAPH[st]*SAP_K,`g/sap${st}.webp`,'sapl'+(grow?' grow':''),0)}
 // 樹：樹根固定、主幹微動、樹梢擺動最大，另加細碎的樹葉抖動
 let TA=null;
-function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree,.fl.sapl').forEach(e=>e.remove());
+function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree').forEach(e=>e.remove());if(grow)fadeSapl();else gfield.querySelectorAll('.fl.sapl').forEach(e=>e.remove());
   const d=document.createElement('div');d.className='fl tree'+(grow?' grow':'');
   d.style.cssText=`left:${GW/2/GW*100}%;top:${1130/GH*100}%;height:${800*sc/GH*100}%;z-index:1130`;
   const cv=document.createElement('canvas');d.appendChild(cv);gfield.appendChild(d);
@@ -713,6 +716,7 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
   GD.fl.forEach((f,i)=>{if(i!==newI)drawFlower(f,false)});
   (GD.acc||[]).forEach(a=>{if(!(win&&res.acc&&a===res.acc))drawAcc(a,false)});
   if(GD.tree&&!(win&&res.tree))drawTree(GD.tree,false);
+  else if(win&&res.tree)drawSprout(stageOf(PTS.length-1),false);   // 第 30 朵：先留著樹苗，等大樹長出來再淡出
   else if(!GD.tree){const st=stageOf(GD.fl.length)-(win&&res.stage?1:0);if(st>0)drawSprout(st,false)}
   $('gBtn').textContent=win?'再玩一題':'回去玩';$('gBtn').dataset.win=win?'1':'';$('gBtn').classList.toggle('hide',win);
   if(!win)return;
