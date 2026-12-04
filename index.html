@@ -237,14 +237,16 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .gfield .fl.acc{pointer-events:auto;cursor:pointer}
 .fl.acc.tap img{animation:acctap .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes acctap{0%{transform:scale(1)}30%{transform:scale(1.12,.88)}60%{transform:scale(.94,1.08)}100%{transform:scale(1)}}
-.twk{position:absolute;pointer-events:none;transform:translate(-50%,-50%) scale(0);
-  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 4px rgba(255,255,255,.95));
-  animation:twk var(--t,1.5s) ease-out var(--dl,0s) both}
-@keyframes twk{0%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0)}
-  30%{opacity:1;transform:translate(-50%,calc(-50% - 6px)) scale(1.15) rotate(25deg)}
-  50%{transform:translate(-50%,calc(-50% - 10px)) scale(.75) rotate(40deg)}
-  70%{opacity:1;transform:translate(-50%,calc(-50% - 14px)) scale(1) rotate(55deg)}
-  100%{opacity:0;transform:translate(-50%,calc(-50% - 22px)) scale(.2) rotate(90deg)}}
+.bub{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,0) 18%),
+    radial-gradient(circle,rgba(255,255,255,.08) 50%,rgba(var(--c),.9) 76%,rgba(255,255,255,.6) 84%,rgba(var(--c),0) 100%);
+  box-shadow:0 0 14px rgba(var(--c),.5);animation:bubup var(--t,2.2s) ease-in-out var(--dl,0s) both}
+@keyframes bubup{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+  12%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  40%{transform:translate(calc(-50% + var(--wx)),calc(-50% - var(--rise)*.4)) scale(1)}
+  70%{transform:translate(calc(-50% - var(--wx)),calc(-50% - var(--rise)*.75)) scale(1)}
+  92%{opacity:1;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.05)}
+  100%{opacity:0;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.35)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -537,17 +539,19 @@ function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.ci
   const y=1090+Math.random()*190,x=side==='L'?70+Math.random()*130:GW-70-Math.random()*130,h=Math.round(scaleAt(y)*1.5);
   return{id,side,x:Math.round(x),y:Math.round(y),h}}
 function drawAcc(a,grow){const d=addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0);d.dataset.x=a.x;d.dataset.y=a.y;d.dataset.h=a.h;return d}
-// 點配件：彈一下、周圍冒出閃亮星點，加「叮鈴」聲
-function chimeSnd(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
-  [1568,2093,2637,3136].forEach((f,k)=>{const t=t0+k*.07,o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+.45);
-    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
-// 閃亮星點：淡彩色四角星在配件周圍一閃一閃（在配件後面）
-function twinkle(x,y,h){const C=['255,140,185','120,190,255','130,215,120','255,200,90','185,150,255','110,215,215'];
-  for(let n=0;n<9;n++){const b=document.createElement('div'),sz=12+Math.random()*20,ang=Math.random()*Math.PI*2,r=.45+Math.random()*.4;
-    b.className='twk';b.style.cssText=`z-index:${Math.round(y)-1};width:${sz}px;height:${sz}px;background:rgb(${C[n%C.length]});`+
-      `left:${(x+Math.cos(ang)*h*r)/GW*100}%;top:${(y-h*.5+Math.sin(ang)*h*r*.9)/GH*100}%;--t:${1.1+Math.random()*.7}s;--dl:${Math.random()*.6}s`;
-    gfield.appendChild(b);setTimeout(()=>b.remove(),2600)}}
+// 點配件：彈一下、冒出肥皂泡，加「啵啵」泡泡聲
+function bubbleSnd(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
+  for(let k=0;k<6;k++){const t=t0+k*.075+Math.random()*.04,f=320+Math.random()*380,o=actx.createOscillator(),g=actx.createGain();o.type='sine';
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.6,t+.07);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.11);
+    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.13)}}catch(e){}}
+// 肥皂泡：中間透明、邊緣淡彩光暈、左上反光點；6 顆分開、輪流從配件後面冒出、晃著往上飄、最後破掉
+function bubbles(x,y,h){const C=['255,150,190','140,200,255','150,225,140','255,210,110','190,160,255','120,220,220'];
+  for(let n=0;n<6;n++){const b=document.createElement('div'),sz=30+Math.random()*30;b.className='bub';
+    b.style.cssText=`z-index:${Math.round(y)-1};--c:${C[n%C.length]};width:${sz}px;height:${sz}px;`+
+      `left:${(x+(n%2?1:-1)*h*(.05+Math.random()*.3))/GW*100}%;top:${(y-h*(.55+Math.random()*.3))/GH*100}%;`+
+      `--rise:${150+Math.random()*110}px;--wx:${8+Math.random()*14}px;--t:${2+Math.random()*.8}s;--dl:${n*.18}s`;
+    gfield.appendChild(b);setTimeout(()=>b.remove(),3800)}}
 function addFlower(rec){
   if(GD.tree){gInit();GD.album.push({fl:GD.fl,tree:GD.tree,date:GD.done||today(),city:GD.city,...(GD.acc&&GD.acc.length?{acc:GD.acc}:{}),...(GD.sy?{sy:1}:{})});GD.fl=[];GD.tree=null;GD.done=null;GD.sy=null;GD.sap=null;GD.acc=[];moveCity()}
   const used=new Set(GD.fl.map(f=>f.p));let free=[...Array(PTS.length).keys()].filter(p=>!used.has(p));
@@ -727,7 +731,7 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
 gfield.addEventListener('click',e=>{const a=e.target.closest('.fl.acc');if(!a||WT&&!WT.done)return;
-  a.classList.remove('tap');void a.offsetWidth;a.classList.add('tap');twinkle(+a.dataset.x,+a.dataset.y,+a.dataset.h);chimeSnd();haptic(1)});
+  a.classList.remove('tap');void a.offsetWidth;a.classList.add('tap');bubbles(+a.dataset.x,+a.dataset.y,+a.dataset.h);bubbleSnd();haptic(1)});
 boardEl.addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render()});
 // 長按自己填的數字：對答案
 let lp=null;
