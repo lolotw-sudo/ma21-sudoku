@@ -248,6 +248,9 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   92%{opacity:1;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.05)}
   100%{opacity:0;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.35)}}
 .fl.sapl.out{transition:opacity 1.4s ease;opacity:0}
+.tmC.go{cursor:pointer}
+.tmC.go:active{transform:scale(.97)}
+.tmC .see{font-size:15px;font-weight:700;color:var(--leaf);margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -273,10 +276,9 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   <div class="garden" id="garden">
     <div class="gfield" id="gfield"><img class="gbg" src="g/bg.jpg" alt=""><div class="gtitle" id="gtitle"></div></div>
     <div class="pop" id="pop"></div>
-    <button class="albBtn" id="albBtn" aria-label="相簿"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 7.5l11.5-2.6a2.5 2.5 0 0 1 3 1.9l2.6 11.6a2.5 2.5 0 0 1-1.9 3l-1.7.4"/><rect x="4" y="10" width="18" height="18" rx="2.8"/><circle cx="9.5" cy="15.5" r="2"/><path d="M4.5 25l6-6 4 4 3-3 4.5 4.5"/></svg></button>
+    <button class="albBtn" id="albBtn" aria-label="旅行相簿"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 7.5l11.5-2.6a2.5 2.5 0 0 1 3 1.9l2.6 11.6a2.5 2.5 0 0 1-1.9 3l-1.7.4"/><rect x="4" y="10" width="18" height="18" rx="2.8"/><circle cx="9.5" cy="15.5" r="2"/><path d="M4.5 25l6-6 4 4 3-3 4.5 4.5"/></svg></button>
     <div class="albBar" id="albBar"><button id="albPrev" aria-label="上一座">‹</button><div id="albCap"></div><button id="albNext" aria-label="下一座">›</button></div>
-    <button class="albBtn mapBtn" id="mapBtn" aria-label="旅行地圖"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8l7-3 10 3 7-3v19l-7 3-10-3-7 3z"/><path d="M11 5v19M21 8v19"/></svg></button>
-    <div class="tmap" id="tmap"><div class="tmIn"><div class="tmT">旅行地圖</div><div class="tmS" id="tmS"></div><div class="tmG" id="tmG"></div><button class="btn main tmX" id="tmX">回到花園</button></div></div>
+    <div class="tmap" id="tmap"><div class="tmIn"><div class="tmT">旅行相簿</div><div class="tmS" id="tmS"></div><div class="tmG" id="tmG"></div><button class="btn main tmX" id="tmX">回到花園</button></div></div>
     <button class="btn gbtn" id="gBtn">再玩一題</button>
   </div>
 
@@ -791,7 +793,7 @@ function unreveal(){REVEAL=false;cells.forEach(el=>{el.classList.remove('peek','
 document.addEventListener('pointerdown',e=>{if(!REVEAL)return;e.preventDefault();e.stopPropagation();eatClick=true;unreveal()},true);
 document.addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('keydown',e=>{if(REVEAL){unreveal();return}if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
-$('albBtn').onclick=()=>showAlbum(GD.album.length-1);
+$('albBtn').onclick=showMap;   // 一顆按鈕：先看旅行地圖，點城市卡片再翻到那裡的花園
 $('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
 $('gBtn').onclick=()=>{syncGardens().then(queueSnap);if($('gBtn').dataset.alb){showGarden(null);return}clearWater();gardenEl.classList.remove('on');TA=null;if($('gBtn').dataset.win)newGame()};
 $('gardenBtn').onclick=()=>showGarden(null);
@@ -865,7 +867,7 @@ setTimeout(checkUpdate,3500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setInterval(checkUpdate,30*60*1000);
 // ---------- 旅行地圖：只顯示去過的城市＋在那裡長過的樹＋下一站 ----------
-function tgBtns(v){$('albBtn').classList.toggle('on',v);$('mapBtn').classList.toggle('on',v)}
+function tgBtns(v){$('albBtn').classList.toggle('on',v)}
 function showMap(){gInit();const order=[],trees={};
   GD.album.forEach(e=>{const c=e.city||'home';if(!order.includes(c))order.push(c);(trees[c]=trees[c]||[]).push(e.tree)});
   if(GD.tree&&!GD.album.includes(GD)){const c=GD.city;if(!order.includes(c))order.push(c);(trees[c]=trees[c]||[]).push(GD.tree)}
@@ -873,12 +875,16 @@ function showMap(){gInit();const order=[],trees={};
   const n=GD.album.length+(GD.tree?1:0);
   $('tmS').textContent=`${NAME}已經種了 ${n} 座花園`;
   let h=order.map(c=>{const C=cityOf(c),here=c===GD.city&&!GD.tree;
-    return`<div class="tmC"><div class="ph" style="background-image:url('${C.bg}')"></div><div class="nm">${C.name}</div>
-      <div class="tr">${(trees[c]||[]).map(t=>`<img src="g/t_${t}.webp" alt="${TREES[t][0]}">`).join('')}</div>${here?'<span class="now">現在在這裡</span>':''}</div>`}).join('');
+    const has=GD.album.some(e=>(e.city||'home')===c);
+    return`<div class="tmC${has?' go':''}" data-c="${c}"><div class="ph" style="background-image:url('${C.bg}')"></div><div class="nm">${C.name}</div>
+      <div class="tr">${(trees[c]||[]).map(t=>`<img src="g/t_${t}.webp" alt="${TREES[t][0]}">`).join('')}</div>${here?'<span class="now">現在在這裡</span>':''}${has?'<div class="see">看花園 ›</div>':''}</div>`}).join('');
   const nx=GD.next?cityOf(GD.next).name:'';
   h+=`<div class="tmC q"><div class="ph">?</div><div class="nm">${nx?'下一站：'+nx:'下一站'}</div><div class="tr" style="font-size:15px;color:#8a7d62;align-items:center">${nx?'':'開滿就知道囉'}</div></div>`;
   $('tmG').innerHTML=h;$('tmap').classList.add('on');$('tmap').scrollTop=0}
-$('mapBtn').onclick=showMap;$('tmX').onclick=()=>$('tmap').classList.remove('on');
+$('tmX').onclick=()=>$('tmap').classList.remove('on');
+// 點城市卡片：翻到在那個城市最近開滿的花園（左右鍵仍可翻全部）
+$('tmG').onclick=e=>{const card=e.target.closest('.tmC.go');if(!card)return;const c=card.dataset.c;let i=-1;
+  GD.album.forEach((x,k)=>{if((x.city||'home')===c)i=k});if(i<0)return;$('tmap').classList.remove('on');showAlbum(i)};
 }
 </script>
 </body>
