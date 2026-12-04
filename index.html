@@ -544,15 +544,15 @@ const SAP_MSG={1:'土裡冒出一點點綠芽',2:'長出兩片小葉子了',3:'�
 // 配件：每座花園第 7 朵、第 25 朵各出現一個，從「這個城市的配件＋不分區的配件」隨機抽，同一座不重複；位置在左右兩側草地隨機（一左一右）
 // 加配件：圖放 g/acc_<id>.webp，在 ACC 加名字、在 ACC_POOL 放進城市（any＝不分區）
 const ACC_AT=[7,25];
-const ACC_SC={dog:1.5};   // 個別配件的大小倍數（沒寫就是 1）
-const ACC={dog:'小狗',honey:'蜂蜜罐',lemontea:'檸檬紅茶',latte:'肉桂拿鐵',brulee:'烤布蕾',minttea:'薄荷茶',sugarcookie:'糖霜餅乾',chococookie:'巧克力餅乾',cocoa:'熱可可',espresso:'濃縮咖啡',coffeecup:'外帶咖啡',teacup:'花朵茶杯',basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺'};
-const ACC_POOL={any:['basket'],home:['dog'],paris:['honey','lemontea','latte','brulee','minttea','sugarcookie','chococookie','cocoa','espresso','coffeecup','teacup'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot']};
+const ACC_SC={dog:1.5,bicycle:1.2};   // 個別配件的大小倍數（沒寫就是 1）
+const ACC={dog:'小狗',wine:'紅酒',bicycle:'花籃腳踏車',basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺'};
+const ACC_POOL={any:['basket'],home:['dog'],paris:['wine','bicycle'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot']};
 function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.city]||[]),...ACC_POOL.any].filter(id=>!have.includes(id));
   if(!pool.length)return null;const id=pool[Math.floor(Math.random()*pool.length)];
   const used=(GD.acc||[]).map(a=>a.side),side=used.length?(used[0]==='L'?'R':'L'):(Math.random()<.5?'L':'R');
   const y=1090+Math.random()*190,x=side==='L'?70+Math.random()*130:GW-70-Math.random()*130,h=Math.round(scaleAt(y)*1.5*(ACC_SC[id]||1));
   return{id,side,x:Math.round(x),y:Math.round(y),h}}
-function drawAcc(a,grow){const d=addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0);d.dataset.x=a.x;d.dataset.y=a.y;d.dataset.h=a.h;return d}
+function drawAcc(a,grow){if(!ACC[a.id])return null;const d=addEl(a.x,a.y,a.h,`g/acc_${a.id}.webp`,'acc'+(grow?' grow':''),0);d.dataset.x=a.x;d.dataset.y=a.y;d.dataset.h=a.h;return d}
 // 點配件：彈一下、冒出肥皂泡，加「啵啵」泡泡聲
 function bubbleSnd(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
   for(let k=0;k<6;k++){const t=t0+k*.075+Math.random()*.04,f=320+Math.random()*380,o=actx.createOscillator(),g=actx.createGain();o.type='sine';
