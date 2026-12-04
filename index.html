@@ -708,8 +708,9 @@ function dragWater(f,onBloom){
   can.addEventListener('pointerdown',e=>{if(me.done||!can.classList.contains('live'))return;e.preventDefault();can.setPointerCapture(e.pointerId);
     me.dragging=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());
     const l=parseFloat(can.style.left),t=parseFloat(can.style.top);st={x:e.clientX,y:e.clientY,l,t,ts:Date.now(),moved:0};can.classList.remove('rest');can.classList.add('held');haptic(1)});
+  // 左右放大 1.35 倍：手指不用拖到螢幕邊緣，壺嘴也到得了最左、最右
   can.addEventListener('pointermove',e=>{if(!st||me.done)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.moved=Math.max(st.moved,Math.hypot(dx,dy));
-    const l=Math.min(Math.max(st.l+dx,-W*.45),gw-W*.6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
+    const l=Math.min(Math.max(st.l+dx*1.35,-.86*W+6),gw-.86*W-6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
     if(st.moved>10){moveAim(l,t);aim.classList.add('on')}});
   const up=()=>{if(!st||me.done)return;const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
     if(tap){pour(null);return}
