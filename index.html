@@ -304,7 +304,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 const $=id=>document.getElementById(id);
 const PTS=[[50, 967, 61], [187, 964, 61], [267, 968, 61], [353, 965, 61], [488, 977, 62], [560, 957, 60], [666, 977, 63], [811, 947, 60], [409, 1099, 84], [489, 1085, 82], [338, 1151, 96], [497, 1152, 97], [45, 1280, 129], [173, 1289, 132], [350, 1304, 136], [499, 1296, 134], [639, 1296, 134], [777, 1281, 130], [136, 1440, 176], [290, 1428, 173], [407, 1409, 167], [575, 1403, 165], [794, 1416, 169], [151, 1555, 213], [378, 1574, 219], [469, 1548, 211], [798, 1559, 214], [224, 1676, 254], [353, 1685, 257], [757, 1671, 252]];
 const NF=20,GW=852,GH=1846;
-const TREES={sakura:['櫻花樹',1.0],apple:['蘋果樹',.911],autumn:['楓樹',.928],pine:['雪松',.813]};
+const TREES={sakura:['櫻花樹',1.0],apple:['蘋果樹',.911],autumn:['楓樹',.928],pine:['雪松',.813],kaki:['柿子樹',1.064],lemon:['檸檬樹',1.05],green:['大樹',.912],plum:['梅花樹',1.021]};
 const PRAISE=['好厲害！<br>又開了一朵花','這朵花<br>開得真漂亮','做得真好！<br>花園又熱鬧了','太棒了！<br>花兒謝謝您'];
 const KEY='mama-sudoku-v1';
 const FIRST_RUN=(()=>{try{return!localStorage.getItem(KEY)}catch(e){return false}})();
@@ -516,7 +516,7 @@ const CITIES=[
   {id:'taipei',name:'台北',bg:'g/bg_taipei.jpg'},
 ];
 const CITY=Object.fromEntries(CITIES.map(c=>[c.id,c])),cityOf=id=>CITY[id]||CITY.home;
-function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city];if(!GD.tree&&GD.fl&&GD.fl.length>=3&&!GD.sap)GD.sap=seasonNow()}
+function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city];if(!GD.tree&&GD.fl&&GD.fl.length>=3&&!GD.sap)GD.sap=pickTree()}
 // 抽下一站：這一輪沒去過的城市隨機抽；全部去過就開新一輪（但不會跟現在同一個）
 function pickNext(){gInit();const ids=CITIES.map(c=>c.id);let cand=ids.filter(id=>!GD.round.includes(id)),nw=false;
   if(!cand.length){cand=ids.filter(id=>id!==GD.city);nw=true}if(!cand.length)cand=[GD.city];
@@ -528,14 +528,17 @@ function setTitle(){gInit();$('gtitle').textContent=GD.city==='home'?`${NAME}的
 function fitTitle(){const t=$('gtitle');if(!gardenEl.clientWidth)return;let fs=30;t.style.fontSize=fs+'px';const max=gardenEl.clientWidth-112;while(t.scrollWidth>max&&fs>16){fs--;t.style.fontSize=fs+'px'}}
 function seasonNow(){const m=new Date().getMonth()+1;return m>=3&&m<=5?'sakura':m<=8&&m>=6?'apple':m>=9&&m<=11?'autumn':'pine'}
 function seasonTree(){if(FORCE_TREE){const t=FORCE_TREE;FORCE_TREE=null;return t}return seasonNow()}
-// 樹苗分四階段長大：第 3 朵冒芽、第 10 朵兩片小葉、第 15 朵葉子變大、第 20 朵長高；第 30 朵長成大樹（樹種在第 3 朵那天決定）
+// 樹種：從所有的樹隨機抽（不跟上一座花園同一種）；在第 3 朵那天決定
+function pickTree(){const all=Object.keys(TREES),last=GD.album&&GD.album.length?GD.album[GD.album.length-1].tree:null,c=all.filter(t=>t!==last);
+  const t=c[Math.floor(Math.random()*c.length)];const im=new Image();im.src=`g/t_${t}.webp`;return t}
+// 樹苗分四階段長大：第 3 朵冒芽、第 10 朵兩片小葉、第 15 朵葉子變大、第 20 朵長高；第 30 朵長成大樹（樹種在第 3 朵那天隨機決定）
 const SAP_AT=[3,10,15,20],SAPH={1:185,2:223,3:324,4:717},SAP_K=.65,stageOf=n=>n>=20?4:n>=15?3:n>=10?2:n>=3?1:0;
 const SAP_MSG={1:'土裡冒出一點點綠芽',2:'長出兩片小葉子了',3:'葉子越長越大',4:'小樹苗長高了'};
 // 配件：每座花園第 7 朵、第 25 朵各出現一個，從「這個城市的配件＋不分區的配件」隨機抽，同一座不重複；位置在左右兩側草地隨機（一左一右）
 // 加配件：圖放 g/acc_<id>.webp，在 ACC 加名字、在 ACC_POOL 放進城市（any＝不分區）
 const ACC_AT=[7,25];
-const ACC={basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺'};
-const ACC_POOL={any:['basket'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot']};
+const ACC={honey:'蜂蜜罐',lemontea:'檸檬紅茶',latte:'肉桂拿鐵',brulee:'烤布蕾',minttea:'薄荷茶',sugarcookie:'糖霜餅乾',chococookie:'巧克力餅乾',cocoa:'熱可可',espresso:'濃縮咖啡',coffeecup:'外帶咖啡',teacup:'花朵茶杯',basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺'};
+const ACC_POOL={any:['basket'],paris:['honey','lemontea','latte','brulee','minttea','sugarcookie','chococookie','cocoa','espresso','coffeecup','teacup'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot']};
 function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.city]||[]),...ACC_POOL.any].filter(id=>!have.includes(id));
   if(!pool.length)return null;const id=pool[Math.floor(Math.random()*pool.length)];
   const used=(GD.acc||[]).map(a=>a.side),side=used.length?(used[0]==='L'?'R':'L'):(Math.random()<.5?'L':'R');
@@ -564,8 +567,8 @@ function addFlower(rec){
   let k;do{k=Math.floor(Math.random()*NF)}while(k===last);
   GD.fl.push({p,k,f:Math.random()<.5?1:0,s:+(0.88+Math.random()*.24).toFixed(2),...(rec?{lush:1}:{})});
   let tree=null,stage=0;const n2=GD.fl.length;
-  if(n2>=PTS.length){GD.tree=FORCE_TREE?seasonTree():(GD.sap||seasonTree());GD.sap=null;GD.done=today();tree=GD.tree;pickNext()}
-  else if(SAP_AT.includes(n2)){if(!GD.sap)GD.sap=seasonNow();stage=stageOf(n2)}
+  if(n2>=PTS.length){GD.tree=FORCE_TREE?seasonTree():(GD.sap||pickTree());GD.sap=null;GD.done=today();tree=GD.tree;pickNext()}
+  else if(SAP_AT.includes(n2)){if(!GD.sap)GD.sap=pickTree();stage=stageOf(n2)}
   let acc=null;if(ACC_AT.includes(n2)){gInit();acc=pickAcc();if(acc)(GD.acc=GD.acc||[]).push(acc)}
   return{idx:GD.fl.length-1,tree,stage,acc,rec:!!rec}}
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;

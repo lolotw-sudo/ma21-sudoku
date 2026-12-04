@@ -33,7 +33,7 @@ const SYNC_URL='https://script.google.com/macros/s/AKfycbzviOEJ9qi6EczdprPs3NetE
 const PTS=[[50, 967, 61], [187, 964, 61], [267, 968, 61], [353, 965, 61], [488, 977, 62], [560, 957, 60], [666, 977, 63], [811, 947, 60], [409, 1099, 84], [489, 1085, 82], [338, 1151, 96], [497, 1152, 97], [45, 1280, 129], [173, 1289, 132], [350, 1304, 136], [499, 1296, 134], [639, 1296, 134], [777, 1281, 130], [136, 1440, 176], [290, 1428, 173], [407, 1409, 167], [575, 1403, 165], [794, 1416, 169], [151, 1555, 213], [378, 1574, 219], [469, 1548, 211], [798, 1559, 214], [224, 1676, 254], [353, 1685, 257], [757, 1671, 252]];
 const GW=852,GH=1846;
 const CITY={home:['自家花園','g/bg.jpg'],paris:['巴黎','g/bg_paris.jpg'],london:['倫敦','g/bg_london.jpg'],kyoto:['京都','g/bg_kyoto.jpg'],taipei:['台北','g/bg_taipei.jpg']};   // 跟 index.html 的 CITIES 一致
-const TREES={sakura:'櫻花樹',apple:'蘋果樹',autumn:'楓樹',pine:'雪松'};
+const TREES={sakura:'櫻花樹',apple:'蘋果樹',autumn:'楓樹',pine:'雪松',kaki:'柿子樹',lemon:'檸檬樹',green:'大樹',plum:'梅花樹'};
 const $=id=>document.getElementById(id);
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const scaleAt=y=>{const t=Math.max(0,Math.min(1,(y-950)/730));return Math.round(230*(0.26+0.85*Math.pow(t,1.3)))};
