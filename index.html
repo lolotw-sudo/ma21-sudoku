@@ -249,6 +249,9 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   92%{opacity:1;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.05)}
   100%{opacity:0;transform:translate(-50%,calc(-50% - var(--rise))) scale(1.35)}}
 .fl.sapl.out{transition:opacity 1.4s ease;opacity:0}
+.fl.sapl canvas{height:100%;width:auto;display:block;transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 9%);mask-image:linear-gradient(to top,transparent 0,#000 9%)}
+.fl.sapl.grow canvas{animation:grow 1.5s cubic-bezier(.2,1.35,.4,1) both}
+
 .tmC.go{cursor:pointer}
 .tmC.go:active{transform:scale(.97)}
 .tmC .see{font-size:15px;font-weight:700;color:var(--leaf);margin-top:6px}
@@ -592,8 +595,31 @@ function drawFlower(f,grow){let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);
 // 樹苗（g/sap1~4.webp）
 // 換階段時舊的樹苗慢慢淡出（新的同時長出來），不會一下子消失
 function fadeSapl(){gfield.querySelectorAll('.fl.sapl:not(.out)').forEach(e=>{e.classList.add('out');setTimeout(()=>e.remove(),1600)})}
+// 樹苗跟大樹一樣用畫布切片晃動：土堆和莖的下半段固定，越往上越會動，以葉子的細碎抖動為主
+const SAP_SOIL={1:.6,2:.52,3:.4,4:.24};   // 每一階從底部算起「不動」的比例（土堆＋一點莖）
+let SA=null;
 function drawSprout(st,grow){gfield.querySelectorAll('.fl.tree').forEach(e=>e.remove());if(grow)fadeSapl();else gfield.querySelectorAll('.fl.sapl').forEach(e=>e.remove());
-  addEl(GW/2,1170,SAPH[st]*SAP_K,`g/sap${st}.webp`,'sapl'+(grow?' grow':''),0)}
+  const d=document.createElement('div');d.className='fl sapl'+(grow?' grow':'');
+  d.style.cssText=`left:50%;top:${1170/GH*100}%;height:${SAPH[st]*SAP_K/GH*100}%;z-index:1170`;
+  const cv=document.createElement('canvas');d.appendChild(cv);gfield.appendChild(d);
+  const img=new Image();img.src=`g/sap${st}.webp`;
+  img.onload=()=>{const pad=Math.round(img.naturalWidth*.06);SA={cv,img,pad,soil:SAP_SOIL[st],id:{},t0:performance.now()};
+    cv.width=img.naturalWidth+pad*2;cv.height=img.naturalHeight;sizeSap();loopSap(SA.id)}}
+function sizeSap(){if(!SA)return;const hh=SA.cv.offsetHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+  const k=Math.max(.3,Math.min(1,(hh*dpr)/SA.img.naturalHeight));SA.k=k;
+  SA.cv.width=Math.round((SA.img.naturalWidth+SA.pad*2)*k);SA.cv.height=Math.round(SA.img.naturalHeight*k)}
+function loopSap(id){if(!SA||SA.id!==id)return;
+  if(!gardenEl.classList.contains('on')||!SA.cv.isConnected){SA=null;return}
+  const{cv,img,pad,k,soil}=SA,ctx=cv.getContext('2d'),iw=img.naturalWidth,ih=img.naturalHeight,t=(performance.now()-SA.t0)/1000;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ctx.clearRect(0,0,cv.width,cv.height);const N=48,A=pad*.7;
+  for(let n=0;n<N;n++){const sy=ih*n/N,sh=ih/N+1,up=1-(sy+sh/2)/ih,hf=Math.max(0,(up-soil)/(1-soil));   // hf：0＝土和莖的下半段，1＝最上面的葉子
+    const sway=A*.35*Math.pow(hf,2)*Math.sin(t*1.1);                     // 很小的整體擺動
+    const flutter=A*.55*Math.pow(hf,1.6)*Math.sin(t*3.8+n*.5);           // 葉子的細碎抖動
+    const dx=still?0:sway+flutter;
+    ctx.drawImage(img,0,sy,iw,sh,(pad+dx)*k,sy*k,iw*k,sh*k)}
+  requestAnimationFrame(()=>loopSap(id))}
+window.addEventListener('resize',sizeSap);
 // 樹：樹根固定、主幹微動、樹梢擺動最大，另加細碎的樹葉抖動
 let TA=null;
 function drawTree(t,grow,sc=1){gfield.querySelectorAll('.fl.tree').forEach(e=>e.remove());if(grow)fadeSapl();else gfield.querySelectorAll('.fl.sapl').forEach(e=>e.remove());
