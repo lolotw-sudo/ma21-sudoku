@@ -257,6 +257,37 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .tmC.go:active{transform:scale(.97)}
 .tmC .see{font-size:15px;font-weight:700;color:var(--leaf);margin-top:6px}
 .aim.set{border-color:rgba(255,236,120,1)}   /* 放好位置後：圈圈變黃、固定不動 */
+/* 新手上路 */
+.ob{position:absolute;inset:0;z-index:9990;background:rgba(40,40,30,.45);display:none;align-items:center;justify-content:center;padding:18px}
+.ob.on{display:flex}
+.obCard{background:#fffdf6;border-radius:28px;padding:26px 22px 20px;width:100%;max-width:380px;max-height:100%;overflow-y:auto;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.obPage{display:none}.obPage.on{display:block;animation:fadein .3s ease}
+.obT{font-size:28px;font-weight:900;color:var(--leaf);margin-bottom:10px}
+.obPage p{font-size:22px;line-height:1.6;margin:10px 0;color:#3f3a2c}.obPage p b{color:#b4531f}
+.obPage p.obS{font-size:17px;color:#7a6f58}
+.obPic{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0 6px}
+.obImg{height:110px}
+.obFlw{display:flex;align-items:flex-end;gap:4px}.obFlw img{height:70px}.obFlw img.t{height:120px}
+.obGrid{display:grid;grid-template-columns:repeat(3,54px);gap:3px;background:#cbbf9f;padding:3px;border-radius:10px}
+.obGrid i{width:54px;height:54px;background:#fff;display:grid;place-items:center;font:900 28px Nunito,sans-serif;font-style:normal;color:#3f3a2c;border-radius:4px}
+.obGrid i.sel{background:var(--sel);box-shadow:inset 0 0 0 3px #e0b92e}
+.obKeys{display:flex;gap:6px}.obKeys b{width:46px;height:50px;border-radius:12px;background:#fff;border:2px solid #d9d0bb;display:grid;place-items:center;font:900 26px Nunito,sans-serif}
+.obKeys b.tap{background:var(--sel);border-color:#e0b92e;animation:obtap 1.6s ease-in-out infinite}
+@keyframes obtap{0%,100%{transform:none}40%{transform:scale(.9)}}
+.obBtn{display:inline-flex;align-items:center;gap:6px;height:60px;padding:0 22px;border-radius:18px;background:#fff;border:2px solid #d9d0bb;font:700 22px "Noto Sans TC",sans-serif;color:#4a4335}
+.obBtn svg{width:30px;height:30px}
+.obCell{position:relative;width:76px;height:76px;border-radius:12px;background:#fff;border:3px solid #cbbf9f;display:grid;place-items:center;font:900 40px Nunito,sans-serif;color:#2f6fb2}
+.obFinger{position:absolute;right:-26px;bottom:-26px;font-size:40px}
+.obSeg{display:flex;gap:8px}.obSeg span{height:52px;padding:0 14px;border:2px solid #d9d0bb;border-radius:16px;background:#fff;display:grid;place-items:center;font:700 20px "Noto Sans TC",sans-serif}
+.obSeg span:last-child{background:var(--sel);border-color:#e0b92e}
+#obName{width:100%;max-width:260px;height:60px;border:2px solid #d9d0bb;border-radius:18px;font:700 24px "Noto Sans TC",sans-serif;text-align:center;padding:0 12px;margin-top:4px}
+#obName:focus{outline:none;border-color:var(--leaf)}
+.obDots{display:flex;justify-content:center;gap:8px;margin:16px 0 14px}.obDots i{width:9px;height:9px;border-radius:50%;background:#d9d0bb}.obDots i.on{background:var(--leaf);width:22px;border-radius:5px}
+.obNav{display:flex;gap:10px;align-items:center}
+.obPrev{flex:0 0 auto;height:60px;padding:0 16px;border:0;background:none;font:700 20px "Noto Sans TC",sans-serif;color:#7a6f58;cursor:pointer}
+.obPrev[hidden]{display:none}
+.obNext{height:60px;font-size:23px;flex:1}
+.obNext:disabled{opacity:.45}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -289,6 +320,26 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
   </div>
 
   <div class="dlg" id="upd"><div class="dlgbox"><div class="updT" id="updT"></div><ul class="updL" id="updL"></ul><button class="btn main" id="updBtn"></button></div></div>
+  <div class="ob" id="ob" role="dialog" aria-label="使用說明"><div class="obCard">
+    <div class="obPage" data-p="name"><div class="obT">歡迎來到數獨花園</div><div class="obPic"><img class="obImg" src="g/sap3.webp" alt=""></div>
+      <p>先告訴我們，<br>你的名字是？</p><input id="obName" maxlength="8" enterkeyhint="done" autocomplete="off" placeholder="例如：小美"><p class="obS">之後可以在「設定」裡改</p></div>
+    <div class="obPage"><div class="obT">怎麼玩</div>
+      <div class="obPic"><div class="obGrid"><i>5</i><i></i><i>3</i><i></i><i class="sel"></i><i>7</i><i>1</i><i></i><i></i></div><div class="obKeys"><b>1</b><b>2</b><b class="tap">4</b><b>6</b></div></div>
+      <p>先點一個<b>空格</b>，<br>再點下面的<b>數字</b>。</p><p class="obS">每一橫排、每一直排、每個九宮格，<br>1 到 9 都只出現一次。</p></div>
+    <div class="obPage"><div class="obT">不會的時候：提示</div>
+      <div class="obPic"><span class="obBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a4335" stroke-width="2.2" stroke-linecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>提示</span></div>
+      <p><b>點一下</b>：圈出最好下手的一格<br><b>再點一下</b>：幫你填進去</p><p><b>按住不放</b>：看全部的答案，<br>寫錯的地方會用紅圈圈起來</p></div>
+    <div class="obPage"><div class="obT">對答案</div>
+      <div class="obPic"><div class="obCell">7<span class="obFinger">☝️</span></div></div>
+      <p><b>按住自己填的數字</b>，<br>就會告訴你這一格對不對。</p></div>
+    <div class="obPage"><div class="obT">太簡單或太難？</div>
+      <div class="obPic"><div class="obSeg"><span>簡單一點</span><span>難一點</span></div></div>
+      <p>點右上角的<b>齒輪（設定）</b>，<br>就可以調整難度。</p><p class="obS">遊戲也會照你玩的情況，慢慢自己調整。</p></div>
+    <div class="obPage"><div class="obT">你的花園</div><div class="obPic"><div class="obFlw"><img src="g/f03.webp" alt=""><img src="g/t_sakura.webp" alt="" class="t"><img src="g/f08.webp" alt=""></div></div>
+      <p>每完成一題，就澆水<b>種一朵花</b>。<br>種滿 30 朵，會長出一棵<b>大樹</b>，<br>接著到新的城市旅行。</p><p class="obS">不計時、不計分，慢慢玩就好。</p></div>
+    <div class="obDots" id="obDots"></div>
+    <div class="obNav"><button class="obPrev" id="obPrev">上一步</button><button class="btn main obNext" id="obNext">下一步</button></div>
+  </div></div>
   <div class="busy" id="busy"><div class="busyBox"><div class="spin"></div><div id="busyTxt"></div></div></div>
   <div class="dlg" id="dlg"><div class="dlgbox"><p id="dlgTxt"></p><div class="dlgbtns"><button class="btn sub" id="dlgNo">取消</button><button class="btn main" id="dlgYes">開新花園</button></div></div></div>
   <div class="sheet" id="sheet" role="dialog" aria-label="設定">
@@ -298,11 +349,13 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
     <div class="row">震動<div class="seg" id="vibSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     <div class="row">聲音<div class="seg" id="soundSeg"><button data-v="1">開</button><button data-v="0">關</button></div></div>
     <div class="row">題目<div class="seg"><button id="newBtn">換一題</button></div></div>
+    <div class="row">使用說明<div class="seg"><button id="obAgain">再看一次</button></div></div>
     <div class="row">難度<div class="seg" id="diffSeg"><button data-d="1">簡單一點</button><button data-d="-1">難一點</button></div></div>
     <div class="row demo">示範用<div class="seg"><button id="demoWin">直接過關</button><button id="demoFill">花園剩 1 朵</button><button id="demoRec">破紀錄</button></div></div>
     <div class="row demo">看長樹<div class="seg" id="treeSeg"><button data-t="sakura">櫻花</button><button data-t="apple">蘋果</button><button data-t="autumn">楓樹</button><button data-t="pine">雪松</button><button data-t="kaki">柿子</button><button data-t="lemon">檸檬</button><button data-t="green">大樹</button><button data-t="plum">梅花</button></div></div>
     <div class="row demo">跳到第幾朵<div class="seg" id="jumpSeg"><button data-n="3">3 冒芽</button><button data-n="7">7 配件</button><button data-n="10">10 小葉</button><button data-n="15">15 大葉</button><button data-n="20">20 長高</button><button data-n="25">25 配件</button><button data-n="30">30 大樹</button></div></div>
     <div class="row demo">換城市<div class="seg" id="citySeg"></div></div>
+    <div class="row demo">新手上路<div class="seg"><button id="obFirst">從頭看（含問名字）</button></div></div>
     <button class="btn sub" id="closeSet" style="margin-top:14px;max-width:none">好了</button>
   </div>
 </div>
@@ -339,7 +392,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)
   vib=d.vib!==false;sound=d.sound!==false;document.documentElement.dataset.big=d.big||'0';
   if(d.P){P=d.P;NAME=d.cur||NAME}else if(d.S){NAME=d.NAME||NAME;P={[NAME]:{S:d.S,GD:d.GD,log:[],diff:46}}}   // 舊版資料搬過來
   unpack(P[NAME]);return!!S}catch(e){}return false}
-function tipOnce(){try{if(localStorage.getItem('mama-tip-lp'))return;localStorage.setItem('mama-tip-lp','1')}catch(e){return}setTimeout(()=>toast('小技巧：<br>長按自己填的數字，可以對答案'),2600);setTimeout(()=>$('toast').classList.remove('on'),8000)}
+function tipOnce(){try{if(localStorage.getItem('mama-tip-lp'))return;localStorage.setItem('mama-tip-lp','1')}catch(e){return}setTimeout(()=>document.getElementById('ob').classList.contains('on')||toast('小技巧：<br>長按自己填的數字，可以對答案'),2600);setTimeout(()=>$('toast').classList.remove('on'),8000)}
 function introWhenReady(){tipOnce();boardEl.classList.add('pre');const go=()=>setTimeout(intro,250);const f=document.fonts&&document.fonts.ready;
   if(document.readyState==='complete')(f?f.then(go):go());else window.addEventListener('load',()=>(f?f.then(go):go()),{once:true});setTimeout(()=>{if(boardEl.classList.contains('pre'))intro()},2500)}
 function newGameQuiet(){const p=makePuzzle(DIFF);S={puzzle:p.puzzle,solution:p.solution,user:Array(81).fill(0),hist:[]};sel=-1;hintCell=-1;save();render()}
@@ -453,7 +506,7 @@ async function gardenThumb(g,w){const parts=[];
   parts.forEach(q=>{const im=ims[q.src];if(!im)return;const ww=q.h*im.naturalWidth/im.naturalHeight;c.save();c.translate(q.x,q.y-.97*q.h);if(q.flip)c.scale(-1,1);c.drawImage(im,-ww/2,0,ww,q.h);c.restore()});
   return cv.toDataURL('image/jpeg',.85)}
 // 打開遊戲／切回來時：雲端比較多就接上（打開花園給她看）；這台比較多就上傳
-async function cloudCheck(){if(gardenEl.classList.contains('on'))return;const nm=NAME,d=await fetchCloud(nm);if(nm!==NAME)return;
+async function cloudCheck(){if(gardenEl.classList.contains('on')||OB_ON)return;const nm=NAME,d=await fetchCloud(nm);if(nm!==NAME)return;
   const mine=progOf(GD);
   if(d&&d.prog>mine&&!gardenEl.classList.contains('on')){save();P[nm]={...fromCloud(d),S:P[nm]&&P[nm].S||S};unpack(P[nm]);if(!S)newGameQuiet();save();greet();render();
     sheet.classList.remove('on');showGarden(null);pop('接上了另一台種的花園<br>接著種吧',4000)}
@@ -931,6 +984,33 @@ $('tmX').onclick=()=>$('tmap').classList.remove('on');
 // 點城市卡片：翻到在那個城市最近開滿的花園（左右鍵仍可翻全部）
 $('tmG').onclick=e=>{const card=e.target.closest('.tmC.go');if(!card)return;const c=card.dataset.c;let i=-1;
   GD.album.forEach((x,k)=>{if((x.city||'home')===c)i=k});if(i<0)return;$('tmap').classList.remove('on');showAlbum(i)};
+// ---------- 新手上路：第一次打開時出現；先問名字，再介紹玩法、提示、對答案、難度、花園；設定裡可以再看一次 ----------
+let OB_ON=false,obI=0,obFull=true;
+const obPages=[...document.querySelectorAll('#ob .obPage')];
+function obShow(i){const list=obFull?obPages:obPages.slice(1);obI=Math.max(0,Math.min(list.length-1,i));
+  obPages.forEach(p=>p.classList.remove('on'));list[obI].classList.add('on');
+  $('obDots').innerHTML=list.map((_,k)=>`<i class="${k===obI?'on':''}"></i>`).join('');
+  $('obPrev').hidden=obI===0;$('obNext').textContent=obI===list.length-1?'開始玩':'下一步';
+  const isName=list[obI].dataset.p==='name';$('obNext').disabled=isName&&!$('obName').value.trim();
+  if(isName)setTimeout(()=>$('obName').focus(),300)}
+function openOb(full){obFull=full;OB_ON=true;sheet.classList.remove('on');$('ob').classList.add('on');obShow(0)}
+function doneOb(){OB_ON=false;$('ob').classList.remove('on');try{localStorage.setItem('mama-onboarded','1');localStorage.setItem('mama-tip-lp','1');localStorage.setItem('mama-tip-hlp','1')}catch(e){}
+  if(!obFull)return;
+  const nm=$('obName').value.trim().slice(0,8);if(!nm)return;
+  // 第一次打開時預設的「舅舅奶奶」空花園拿掉，換成她自己的名字（雲端有存檔就接上）
+  const placeholder=NAME,p0=P[placeholder]||{GD:GD},empty=!(p0.GD&&((p0.GD.fl||[]).length||(p0.GD.album||[]).length));
+  if(nm===NAME){setTimeout(cloudCheck,300);return}
+  $('busyTxt').innerHTML=`正在找「${nm}」的花園<br><small>請稍等一下</small>`;$('busy').classList.add('on');
+  Promise.all([fetchCloud(nm),new Promise(r=>setTimeout(r,800))]).then(([d])=>{$('busy').classList.remove('on');
+    if(d)P[nm]=fromCloud(d);switchTo(nm);if(empty&&placeholder!==nm){delete P[placeholder];save()}
+    $('nameIn').value=nm;toast(d?`歡迎回來「${nm}」`:`歡迎「${nm}」，花園準備好了`)})}
+$('obName').addEventListener('input',()=>obShow(obI));
+$('obName').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('obName').value.trim()){e.preventDefault();$('obName').blur();obShow(obI+1)}});
+$('obNext').onclick=()=>{const list=obFull?obPages:obPages.slice(1);if(obI>=list.length-1)doneOb();else{$('obName').blur();obShow(obI+1)}};
+$('obPrev').onclick=()=>obShow(obI-1);
+$('obAgain').onclick=()=>openOb(false);
+$('obFirst').onclick=()=>{$('obName').value='';openOb(true)};
+if(FIRST_RUN&&(()=>{try{return!localStorage.getItem('mama-onboarded')}catch(e){return false}})())openOb(true);
 }
 </script>
 </body>
