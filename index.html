@@ -889,9 +889,20 @@ document.addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefau
 document.addEventListener('keydown',e=>{if(REVEAL){unreveal();return}if(/^[1-9]$/.test(e.key)&&sel>=0)setVal(sel,+e.key);if(e.key==='Backspace'&&sel>=0)setVal(sel,0)});
 $('albBtn').onclick=showMap;   // 一顆按鈕：先看旅行地圖，點城市卡片再翻到那裡的花園
 $('albPrev').onclick=()=>showAlbum(ALBI-1);$('albNext').onclick=()=>showAlbum(ALBI+1);
-$('gBtn').onclick=()=>{diag('tap '+$('gBtn').textContent);syncGardens().then(queueSnap).catch(()=>{});if($('gBtn').dataset.alb){showGarden(null);return}
+// 「再玩一題」：除了一般的按下，手指在按鈕上放開也算（就算上面被看不見的東西擋住、或 iPhone 沒送出點擊，也一定按得動）
+let gTapAt=0,gEatAt=0;
+function gGo(){if(Date.now()-gTapAt<800)return;gTapAt=Date.now();diag('tap '+$('gBtn').textContent);syncGardens().then(queueSnap).catch(()=>{});if($('gBtn').dataset.alb){showGarden(null);return}
   try{clearWater()}catch(e){diag('clear err '+e.message)}gardenEl.classList.remove('on');TA=null;SA=null;
-  if($('gBtn').dataset.win){$('gBtn').dataset.win='';try{newGame();diag('new game')}catch(e){diag('new err '+e.message);try{newGameQuiet()}catch(x){}}}};
+  if($('gBtn').dataset.win){$('gBtn').dataset.win='';try{newGame();diag('new game')}catch(e){diag('new err '+e.message);try{newGameQuiet()}catch(x){}}}}
+$('gBtn').onclick=gGo;
+document.addEventListener('pointerup',e=>{const b=$('gBtn');if(!gardenEl.classList.contains('on')||b.classList.contains('hide'))return;
+  if(['tmap','upd','dlg','busy','ob','sheet'].some(id=>$(id)&&$(id).classList.contains('on')))return;
+  const r=b.getBoundingClientRect(),pad=14;if(!r.width||e.clientX<r.left-pad||e.clientX>r.right+pad||e.clientY<r.top-pad||e.clientY>r.bottom+pad)return;
+  let top=null;try{top=document.elementFromPoint(e.clientX,e.clientY)}catch(x){}
+  if(top&&top!==b&&!b.contains(top))diag('gBtn under '+(top.id||(typeof top.className==='string'?top.className:'')||top.tagName));
+  if(Date.now()-gTapAt<800)return;gEatAt=Date.now();gGo()},true);
+// 放開時已經換回題目了，接著來的那一下點擊不要誤按到題目畫面的按鈕
+document.addEventListener('click',e=>{if(Date.now()-gEatAt<700&&e.target!==$('gBtn')){e.preventDefault();e.stopPropagation()}},true);
 $('gardenBtn').onclick=()=>showGarden(null);
 $('demoWin').onclick=()=>{sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
 $('treeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(GD.tree){GD.fl=[];GD.tree=null}while(GD.fl.length<PTS.length-1)addFlower();FORCE_TREE=b.dataset.t;sheet.classList.remove('on');for(let i=0;i<81;i++)if(!S.puzzle[i])S.user[i]=S.solution[i];render();checkDone()};
