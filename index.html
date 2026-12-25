@@ -92,6 +92,7 @@ body{font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);overflow:h
 .can{position:absolute;width:160px;z-index:4002;pointer-events:none;transform-origin:35% 60%;opacity:0;
   transition:transform 1s cubic-bezier(.25,.9,.35,1.05),opacity .5s;filter:drop-shadow(0 6px 8px rgba(30,60,30,.25))}
 .can.live{pointer-events:auto;touch-action:none;cursor:grab;opacity:1}
+.can,.can img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}   /* 長按水壺不會跳出 iPhone 的圖片選單 */
 .can.rest{animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{translate:0 -10px}}
 .can.held{transition:none!important;scale:1.08;rotate:-8deg;cursor:grabbing;filter:drop-shadow(0 14px 14px rgba(30,60,30,.3))}
@@ -411,7 +412,7 @@ function toast(t){const el=$('toast');el.innerHTML=t;el.classList.add('on');clea
 function unitsOf(i){const r=Math.floor(i/9),c=i%9,b=box(i);return[[...Array(9)].map((_,k)=>r*9+k),[...Array(9)].map((_,k)=>k*9+c),
   [...Array(81).keys()].filter(j=>box(j)===b)]}
 function setVal(i,v,fromHint){
-  if(i<0||S.puzzle[i])return;const prev=S.user[i];if(prev===v)return;const bb=badCount();
+  if(i<0||S.puzzle[i]||S.won)return;const prev=S.user[i];if(prev===v)return;const bb=badCount();
   S.user[i]=v;S.hist.push([i,prev,v]);hintCell=-1;render();
   if(v){const clash=PEERS[i].filter(p=>val(p)===v);
     if(clash.length){clash.forEach(p=>{cells[p].classList.remove('blink');void cells[p].offsetWidth;cells[p].classList.add('blink')});S.e=(S.e||0)+1;react('bad')}
@@ -420,7 +421,7 @@ function setVal(i,v,fromHint){
   else fixedCheck(bb);
   save();checkDone();
 }
-function checkDone(){for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;
+function checkDone(){if(S.won)return;for(let i=0;i<81;i++)if(val(i)!==S.solution[i])return;S.won=1;
   const rec=judgeRecord();logPuzzle();const res=addFlower(rec);queueSync({name:NAME,date:today(),garden:GD.album.length+1,tree:res.tree?TREES[res.tree][0]:''});save();queueSnap();setTimeout(finale,700);setTimeout(()=>showGarden(res),3000)}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function logPuzzle(){LOG.push({d:today(),ms:S.ms||0,h:S.h||0,e:S.e||0,g:S.puzzle.filter(v=>v).length});if(LOG.length>400)LOG=LOG.slice(-400);adaptDiff()}
@@ -431,19 +432,22 @@ function adaptDiff(){const L=LOG.slice(ADJ),smooth=x=>x.h===0&&x.e<=1,hard=x=>x.
   const last4=L.slice(-4);if(DIFF<50&&last4.length===4&&last4.filter(hard).length>=3){DIFF++;ADJ=LOG.length}}
 // 試算表同步：只送「誰、哪一天、玩了一題」，沒網路就先排隊
 function queueSync(item){try{const q=JSON.parse(localStorage.getItem('mama-sync-q')||'[]');q.push(item);localStorage.setItem('mama-sync-q',JSON.stringify(q))}catch(e){}flushSync()}
+// 每個連線都有時間上限：試算表很慢或沒回應時，最多等 15 秒就放棄，下次再送（不會卡住後面的紀錄）
+function fetchT(url,opt,ms=15000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(url,{...(opt||{}),signal:ac.signal}).finally(()=>clearTimeout(t))}
 // 一次只送一筆、只有一個人在送；每次都重新讀排隊清單，送完才拿掉（避免重複送或漏送）
 let flushing=false;
 const readQ=()=>{try{return JSON.parse(localStorage.getItem('mama-sync-q')||'[]')}catch(e){return[]}};
 async function flushSync(){if(flushing||!SYNC_URL||!navigator.onLine)return;flushing=true;
   try{let q;while((q=readQ()).length){const item=q[0];
-    try{await fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(item)})}catch(e){return}
-    const now=readQ();if(now.length&&JSON.stringify(now[0])===JSON.stringify(item)){now.shift();localStorage.setItem('mama-sync-q',JSON.stringify(now))}}}
+    try{await fetchT(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(item)})}catch(e){return}
+    const now=readQ();if(now.length&&JSON.stringify(now[0])===JSON.stringify(item)){now.shift();try{localStorage.setItem('mama-sync-q',JSON.stringify(now))}catch(e){return}}}}
   finally{flushing=false}}
 window.addEventListener('online',flushSync);
+setInterval(flushSync,5*60*1000);   // 上次沒送成功的，每 5 分鐘再試一次
 // 開滿的花園整座送到試算表（含每朵花的位置），之後可在 garden.html 畫回來；舊相簿也會補送
 // 試算表那邊的 Apps Script 更新成新版（會回 garden-ok）之後才送花園，避免舊版把花園當成多玩一題
 async function gardenReady(){try{if(localStorage.getItem('mama-garden-ok'))return true}catch(e){}if(!SYNC_URL||!navigator.onLine)return false;
-  try{const t=await (await fetch(SYNC_URL+'?ping=1',{cache:'no-store'})).text();if(t.includes('garden-ok')){try{localStorage.setItem('mama-garden-ok','1')}catch(e){}return true}}catch(e){}return false}
+  try{const t=await (await fetchT(SYNC_URL+'?ping=1',{cache:'no-store'},10000)).text();if(t.includes('garden-ok')){try{localStorage.setItem('mama-garden-ok','1')}catch(e){}return true}}catch(e){}return false}
 async function syncGardens(){if(!await gardenReady())return;save();let n=0;
   for(const nm in P){const gd=P[nm]&&P[nm].GD;if(!gd)continue;const A=gd.album||[];
     const list=A.map((e,i)=>[e,i+1]);if(gd.tree)list.push([gd,A.length+1]);
@@ -456,7 +460,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){syncGarden
 const MYDEV=(()=>{try{let d=localStorage.getItem('mama-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('mama-dev',d)}return d}catch(e){return'x'}})();
 const progOf=gd=>gd?(gd.album||[]).length*30+(gd.fl||[]).length:0;
 async function snapReady(){try{if(localStorage.getItem('mama-snap-ok'))return true}catch(e){}if(!SYNC_URL||!navigator.onLine)return false;
-  try{const t=await (await fetch(SYNC_URL+'?ping=1',{cache:'no-store'})).text();if(t.includes('snap-ok')){try{localStorage.setItem('mama-snap-ok','1')}catch(e){}return true}}catch(e){}return false}
+  try{const t=await (await fetchT(SYNC_URL+'?ping=1',{cache:'no-store'},10000)).text();if(t.includes('snap-ok')){try{localStorage.setItem('mama-snap-ok','1')}catch(e){}return true}}catch(e){}return false}
 function snapOf(nm){const p=P[nm];if(!p||!p.GD)return null;const gd={...p.GD,albumN:(p.GD.album||[]).length};delete gd.album;
   return{kind:'snap',name:nm,dev:MYDEV,prog:progOf(p.GD),s:{gd,diff:p.diff||46,log:(p.log||[]).slice(-40)}}}
 async function queueSnap(){if(!await snapReady())return;save();const item=snapOf(NAME);if(!item)return;
@@ -684,7 +688,7 @@ function sparkle(f){const[x,y,h]=posOf(f);for(let n=0;n<10;n++){const sp=documen
   sp.style.cssText=`left:${(x+(Math.random()-.5)*h*.8)/GW*100}%;top:${(y-h*(.3+Math.random()*.6))/GH*100}%;--dx:${(Math.random()-.5)*80}px;animation-delay:${Math.random()*.6}s`;
   gfield.appendChild(sp);setTimeout(()=>sp.remove(),2600)}}
 function pop(html,ms){const el=$('pop');el.innerHTML=html;el.style.setProperty('--t',(ms||2600)+'ms');el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
-const CAN_HTML='<img src="g/can.webp" alt="" style="width:100%;display:block"><i class="tip" style="position:absolute;left:86%;top:14%;width:2px;height:2px"></i>';
+const CAN_HTML='<img src="g/can.webp" alt="" draggable="false" style="width:100%;display:block"><i class="tip" style="position:absolute;left:86%;top:14%;width:2px;height:2px"></i>';
 function waterCan(f,onPour){const gr=gardenEl.getBoundingClientRect(),fr=gfield.getBoundingClientRect(),sc=fr.width/GW;
   let[x,y,h0]=PTS[f.p];const h=h0*f.s*1.15;x=Math.min(Math.max(x,h*.6),GW-h*.6);
   const fx=fr.left-gr.left+x*sc,ftop=fr.top-gr.top+(y-h*.85)*sc;
@@ -708,7 +712,7 @@ function spotPx(f){const gr=gardenEl.getBoundingClientRect(),fr=gfield.getBoundi
   let[x,y,h0]=posOf(f);const h=h0*f.s*(f.lush?1.15:1);x=Math.min(Math.max(x,h*.6),GW-h*.6);
   return{gr,fx:fr.left-gr.left+x*sc,fy:fr.top-gr.top+y*sc,ftop:fr.top-gr.top+(y-h*.85)*sc,hs:h*sc}}
 let WT=null;   // 目前這一次澆花的狀態
-function clearWater(){if(WT){clearTimeout(WT.hintT);WT=null}gardenEl.querySelectorAll('.can,.drop,.splash,.sprout,.ghost,.aim').forEach(e=>e.remove());$('pop').classList.remove('stay')}
+function clearWater(){if(WT){clearTimeout(WT.hintT);clearTimeout(WT.autoT);WT.off&&WT.off();WT=null}gardenEl.querySelectorAll('.can,.drop,.splash,.sprout,.ghost,.aim').forEach(e=>e.remove());$('pop').classList.remove('stay')}
 // 過關後：花園出現小芽 → 媽媽把水壺拖到小芽上 → 澆水 → 開花
 // 草地上可以開花的範圍（底圖座標）：中央草坪；兩側花叢那一段只開放中間
 function clampSpot(x,y){x=Math.min(Math.max(x,50),GW-50);y=Math.min(Math.max(y,965),1690);
@@ -717,6 +721,7 @@ function clampSpot(x,y){x=Math.min(Math.max(x,50),GW-50);y=Math.min(Math.max(y,9
 function freeSpot(x,y,self){const others=GD.fl.filter(o=>o!==self).map(posOf);const ok=(a,b)=>others.every(([ox,oy,oh])=>Math.hypot(a-ox,(b-oy)*1.7)>Math.max(55,(scaleAt(b)+oh)*.32));
   if(ok(x,y))return[x,y];for(let r=30;r<=180;r+=30)for(let k=0;k<12;k++){const[a,b]=clampSpot(x+r*Math.cos(k*Math.PI/6),y+r*.6*Math.sin(k*Math.PI/6));if(ok(a,b))return[a,b]}return[x,y]}
 // 過關後：媽媽把水壺拖到草地上任何地方 → 澆水 → 花就開在那裡
+function showNext(){if(gardenEl.classList.contains('on')&&$('gBtn').dataset.win){$('gBtn').classList.remove('hide');tgBtns(GD.album.length>0)}}
 function dragWater(f,onBloom){
   const gr0=gardenEl.getBoundingClientRect(),W=160,H=W*276/360,gw=gr0.width,gh=gr0.height;
   const can=document.createElement('div');can.className='can';can.innerHTML=CAN_HTML;gardenEl.appendChild(can);
@@ -744,16 +749,23 @@ function dragWater(f,onBloom){
   // 左右放大 1.15 倍：手指不用拖到螢幕最邊緣，壺嘴也到得了最左、最右
   can.addEventListener('pointermove',e=>{if(!st||me.done)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.moved=Math.max(st.moved,Math.hypot(dx,dy));
     const l=Math.min(Math.max(st.l+dx*1.15,-.86*W+6),gw-.86*W-6),t=Math.min(Math.max(st.t+dy,40),gh-H*.5);can.style.left=l+'px';can.style.top=t+'px';
-    if(st.moved>10){moveAim(l,t);aim.classList.add('on')}});
+    if(st.moved>=30){moveAim(l,t);aim.classList.add('on')}});
   // 放開＝先放好、不倒水；點一下水壺才倒水。被系統中斷（pointercancel）時也只是停在原地
   const say=html=>{const el=$('pop');el.innerHTML=html;el.classList.remove('on');el.classList.add('stay')};
-  const up=e=>{if(!st||me.done)return;const cancel=e&&e.type==='pointercancel';const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<10&&Date.now()-st.ts<450,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
-    if(tap&&!cancel){pour(me.placed?landing(l,t):null);return}
-    if(moved>40||me.placed){me.placed=true;moveAim(l,t);aim.classList.add('on','set');say('點一下水壺，就澆在這裡<br><small>想換位置，再拖一次</small>');return}
+  // 長輩按得比較久、手指會抖一點：沒有真的拖動（30px 內）都算「點一下」，按多久都倒水；被系統中斷也照樣倒水，不會卡住
+  const up=e=>{if(!st||me.done)return;const l=parseFloat(can.style.left),t=parseFloat(can.style.top),tap=st.moved<30,moved=st.moved;st=null;me.dragging=false;can.classList.remove('held');
+    if(tap){pour(me.placed?landing(l,t):null);return}
+    if(moved>=30||me.placed){me.placed=true;moveAim(l,t);aim.classList.add('on','set');say('點一下水壺，就澆在這裡<br><small>想換位置，再拖一次</small>');return}
     can.style.transition='left .5s ease,top .5s ease';can.style.left=restL+'px';can.style.top=restT+'px';aim.classList.remove('on');
     setTimeout(()=>{if(!me.done){can.style.transition='none';can.classList.add('rest')}},520);me.hintT=setTimeout(showGhost,2500)};
-  can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
-  function pour(spot){if(me.done)return;me.done=true;clearTimeout(me.hintT);gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());$('pop').classList.remove('stay');
+  can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);can.addEventListener('contextmenu',e=>e.preventDefault());
+  // 直接點草地也可以：花就開在點的地方
+  const grass=e=>{if(me.done||me.dragging||WT!==me||!can.classList.contains('live'))return;if(e.target.closest('.can,.gbtn,button'))return;
+    const gr=gardenEl.getBoundingClientRect(),[bx,by]=toBg(e.clientX-gr.left,e.clientY-gr.top),[cx,cy]=clampSpot(bx,by);if(Math.hypot(cx-bx,cy-by)>60)return;pour([cx,cy])};
+  gardenEl.addEventListener('click',grass);me.off=()=>gardenEl.removeEventListener('click',grass);
+  // 保險：45 秒都沒動，水壺自己澆下去，遊戲不會停在這裡
+  me.autoT=setTimeout(()=>{if(WT===me&&!me.done&&!me.dragging&&gardenEl.classList.contains('on'))pour(null)},45000);
+  function pour(spot){if(me.done)return;me.done=true;clearTimeout(me.hintT);clearTimeout(me.autoT);me.off&&me.off();gardenEl.querySelectorAll('.ghost').forEach(x=>x.remove());$('pop').classList.remove('stay');
     if(spot){const[x,y]=freeSpot(spot[0],spot[1],f);f.x=Math.round(x);f.y=Math.round(y);save()}   // 點一下水壺：用原本幫忙挑的位置
     const P=spotPx(f),[ax,ay]=[P.fx,P.fy];aim.classList.remove('off');aim.style.transition='transform .4s ease,opacity .4s';aim.style.transform=`translate(${ax}px,${ay}px)`;aim.classList.add('on');
     can.classList.remove('live','rest','held');haptic(2);
@@ -767,7 +779,8 @@ function dragWater(f,onBloom){
           d.style.cssText=`left:${tipX+(Math.random()-.5)*10}px;top:${tipY}px;--fx:${dx}px;--fy:${dy}px;--ft:${.5+Math.random()*.2}s`;gardenEl.appendChild(d);setTimeout(()=>d.remove(),800)}
         if(Math.random()<.4){const s2=document.createElement('div');s2.className='splash';s2.style.cssText=`left:${P.fx+(Math.random()-.5)*44-5}px;top:${P.fy-6+Math.random()*8}px`;gardenEl.appendChild(s2);setTimeout(()=>s2.remove(),600)}
         if(Date.now()-t0>1500)clearInterval(iv)},70)},650);
-    setTimeout(()=>{aim.classList.remove('on');setTimeout(()=>aim.remove(),300);onBloom()},2250);
+    setTimeout(()=>{aim.classList.remove('on');setTimeout(()=>aim.remove(),300);try{onBloom()}catch(err){showNext()}},2250);
+    setTimeout(showNext,9000);   // 保險：開花動畫出任何狀況，「再玩一題」也一定會出現
     setTimeout(()=>{can.style.transition='transform 1s ease-in,opacity .8s ease-in .3s';can.style.transform='translateY(-300px) rotate(-10deg)';can.style.opacity=0;setTimeout(()=>can.remove(),1200)},2600)}
 }
 const SEASON={sakura:'春天',apple:'夏天',autumn:'秋天',pine:'冬天'};
@@ -804,7 +817,7 @@ function showGarden(res){clearWater();ALBI=-1;gInit();$('tmap').classList.remove
       if(res.stage)setTimeout(()=>{if(!gardenEl.classList.contains('on'))return;drawSprout(res.stage,true);
         pop(SAP_MSG[res.stage],3200);tone([[659,784,1047],[659,784,988],[659,784,988,1175],[659,784,988,1319]][res.stage-1],.4,.15);haptic(2)},1500);
       setTimeout(()=>{$('gBtn').classList.remove('hide');tgBtns(GD.album.length>0)},res.tree?4200:(res.stage||res.acc)?3600:1600)})},600);
-  setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='把水壺拖到草地上<br>想讓花開在哪裡，就澆哪裡';el.classList.remove('on');el.classList.add('stay')}},2500);
+  setTimeout(()=>{if(WT&&!WT.done&&gardenEl.classList.contains('on')){const el=$('pop');el.innerHTML='點一下水壺，花就會開<br><small>也可以拖到想開花的地方</small>';el.classList.remove('on');el.classList.add('stay')}},2500);
 }
 window.addEventListener('resize',()=>{if(gardenEl.classList.contains('on'))fitField()});
 gfield.addEventListener('click',e=>{const a=e.target.closest('.fl.acc');if(!a||WT&&!WT.done)return;
@@ -825,7 +838,7 @@ function checkOne(i,el){sel=i;render();el.classList.remove('ok','no');void el.of
 keysEl.addEventListener('click',e=>{const k=e.target.closest('.key');if(!k)return;
   if(sel<0){toast('先點一個空格喔');return}if(S.puzzle[sel]){toast('這格是題目給的');return}setVal(sel,+k.dataset.n)});
 $('eraseBtn').onclick=()=>{if(sel>=0&&S.user[sel])setVal(sel,0)};
-$('undoBtn').onclick=()=>{const h=S.hist.pop();if(!h){toast('已經回到最前面了');return}const bb=badCount();S.user[h[0]]=h[1];sel=h[0];hintCell=-1;save();render();fixedCheck(bb)};
+$('undoBtn').onclick=()=>{if(S.won)return;const h=S.hist.pop();if(!h){toast('已經回到最前面了');return}const bb=badCount();S.user[h[0]]=h[1];sel=h[0];hintCell=-1;save();render();fixedCheck(bb)};
 $('hintBtn').onclick=()=>{
   if(hintSkip){hintSkip=false;return}
   if(hintCell>=0&&!val(hintCell)){sel=hintCell;setVal(hintCell,S.solution[hintCell],true);return}
