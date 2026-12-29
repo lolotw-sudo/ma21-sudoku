@@ -571,6 +571,7 @@ const CITIES=[
   {id:'venice',name:'威尼斯',bg:'g/bg_venice.jpg'},
   {id:'seoul', name:'首爾',bg:'g/bg_seoul.jpg'},
   {id:'amsterdam',name:'阿姆斯特丹',bg:'g/bg_amsterdam.jpg'},
+  {id:'newyork',name:'紐約',bg:'g/bg_newyork.jpg'},
 ];
 const CITY=Object.fromEntries(CITIES.map(c=>[c.id,c])),cityOf=id=>CITY[id]||CITY.home;
 function gInit(){if(!GD.city)GD.city='home';if(!Array.isArray(GD.round))GD.round=[GD.city];if(!GD.tree&&GD.fl&&GD.fl.length>=3&&!GD.sap)GD.sap=pickTree()}
@@ -595,8 +596,8 @@ const SAP_MSG={1:'土裡冒出一點點綠芽',2:'長出兩片小葉子了',3:'�
 // 加配件：圖放 g/acc_<id>.webp，在 ACC 加名字、在 ACC_POOL 放進城市（any＝不分區）
 const ACC_AT=[7,25];
 const ACC_SC={dog:1.5,bicycle:1.2};   // 個別配件的大小倍數（沒寫就是 1）
-const ACC={dog:'小狗',wine:'紅酒',bicycle:'花籃腳踏車',basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺',gondola:'貢多拉',mask:'嘉年華面具',gelato:'義式冰淇淋',bibimbap:'石鍋拌飯',kimchi:'泡菜甕',janggu:'韓國長鼓',clogs:'荷蘭木鞋',cheese:'起司',delft:'藍白瓷花瓶'};
-const ACC_POOL={any:['basket'],home:['dog'],paris:['wine','bicycle'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot'],venice:['gondola','mask','gelato'],seoul:['bibimbap','kimchi','janggu'],amsterdam:['clogs','cheese','delft']};
+const ACC={dog:'小狗',wine:'紅酒',bicycle:'花籃腳踏車',basket:'野餐籃',bubbletea:'珍珠奶茶',xlb:'小籠包',torii:'鳥居',cat:'招財貓',daruma:'達摩',postbox:'紅色郵筒',scones:'司康下午茶',teapot:'花茶壺',gondola:'貢多拉',mask:'嘉年華面具',gelato:'義式冰淇淋',bibimbap:'石鍋拌飯',kimchi:'泡菜甕',janggu:'韓國長鼓',clogs:'荷蘭木鞋',cheese:'起司',delft:'藍白瓷花瓶',taxi:'黃色計程車',hotdog:'熱狗',bigapple:'大蘋果'};
+const ACC_POOL={any:['basket'],home:['dog'],paris:['wine','bicycle'],taipei:['bubbletea','xlb'],kyoto:['torii','cat','daruma'],london:['postbox','scones','teapot'],venice:['gondola','mask','gelato'],seoul:['bibimbap','kimchi','janggu'],amsterdam:['clogs','cheese','delft'],newyork:['taxi','hotdog','bigapple']};
 function pickAcc(){const have=(GD.acc||[]).map(a=>a.id),pool=[...(ACC_POOL[GD.city]||[]),...ACC_POOL.any].filter(id=>!have.includes(id));
   if(!pool.length)return null;const id=pool[Math.floor(Math.random()*pool.length)];
   const used=(GD.acc||[]).map(a=>a.side),side=used.length?(used[0]==='L'?'R':'L'):(Math.random()<.5?'L':'R');
